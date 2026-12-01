@@ -117,6 +117,7 @@ test('kontrak matriks: superadmin semua, admin kerja sama tiga halaman kerja, ad
 
     expect(AdminAkses::kemampuan('admin_kerjasama'))->toBe([
         'inbox', 'inbox.approve', 'inbox.reject',
+        'dokumen',
         'draf', 'draf_proposal.unduh',
         'masa_aktif', 'masa_aktif.atur',
     ]);
@@ -147,7 +148,7 @@ test('admin kerja sama ditolak di SEMUA route superadmin (semua metode)', functi
 });
 
 test('superadmin tidak bisa membuka halaman kerja sama di prefix admin kerja sama', function () {
-    foreach (['inbox', 'draf_proposal', 'masa_aktif'] as $nama) {
+    foreach (['inbox', 'dokumen', 'draf_proposal', 'masa_aktif'] as $nama) {
         $this->withSession(sesi('superadmin'))
             ->get(route('kerjasama.'.$nama))
             ->assertNotFound();
@@ -226,6 +227,7 @@ test('HTML admin kerja sama tetap memuat menu yang memang miliknya', function ()
         ->getContent();
 
     expect($html)->toContain('/admin-kerjasama/inbox')
+        ->toContain('/admin-kerjasama/dokumen')
         ->toContain('/admin-kerjasama/draf-proposal')
         ->toContain('/admin-kerjasama/masa-aktif')
         ->toContain('Lihat Portal Umum')

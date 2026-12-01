@@ -101,4 +101,31 @@ return [
             'deskripsi_singkat' => 'Implementation Arrangement: petunjuk teknis pelaksanaan kerja sama.',
         ],
     ],
+
+    /*
+    |----------------------------------------------------------------------
+    | Status pengajuan kerja sama — SATU sumber label
+    |----------------------------------------------------------------------
+    | Kunci = nilai status internal yang tersimpan (huruf kecil). Label tampil
+    | di tab filter dan badge Inbox Pengajuan; warna memakai kelas badge admin
+    | yang sudah ada (success | warning | danger).
+    |
+    | Pemetaan yang berlaku: menunggu -> Pending, disetujui -> Approved,
+    | ditolak -> Ditolak. Status di luar peta ini tidak dibuatkan tab, tetapi
+    | barisnya tetap tampil dengan label aslinya agar data lama tidak error.
+    */
+    'status_pengajuan' => [
+        'menunggu' => [
+            'label' => 'Pending',
+            'warna' => 'warning',
+        ],
+        'disetujui' => [
+            'label' => 'Approved',
+            'warna' => 'success',
+        ],
+        'ditolak' => [
+            'label' => 'Ditolak',
+            'warna' => 'danger',
+        ],
+    ],
 ];

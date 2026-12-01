@@ -210,7 +210,7 @@ test('halaman terlarang tidak terdaftar di prefix admin konten', function (strin
     $this->withSession(sesiKonten())
         ->get('/'.AdminAkses::path('admin_konten').'/'.$path)
         ->assertNotFound();
-})->with(['inbox', 'draf-proposal', 'masa-aktif', 'template-mou', 'aktivitas', 'pengguna']);
+})->with(['inbox', 'dokumen', 'draf-proposal', 'masa-aktif', 'template-mou', 'aktivitas', 'pengguna']);
 
 // ---------------------------------------------------------------- dashboard read-only
 

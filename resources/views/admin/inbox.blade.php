@@ -9,6 +9,17 @@
     $peranAktif = \App\Support\AdminAkses::peranSesi();
     $bolehSetujui = \App\Support\AdminAkses::boleh((string) $peranAktif, 'inbox.approve');
     $bolehTolak = \App\Support\AdminAkses::boleh((string) $peranAktif, 'inbox.reject');
+    $awalan = \App\Support\AdminAkses::awalanRouteSesi();
+
+    // Label & urutan tab dari satu sumber: config('kerjasama.status_pengajuan').
+    $labelTab = [\App\Support\StatusPengajuan::SEMUA => 'Semua']
+        + array_map(static fn (array $item): string => $item['label'], \App\Support\StatusPengajuan::daftar());
+
+    // Buang parameter kosong tanpa membuang nilai "0" yang sah.
+    $tautan = static fn (array $parameter): array => array_filter(
+        $parameter,
+        static fn ($nilai): bool => $nilai !== null && $nilai !== ''
+    );
 @endphp
 
 {{-- Notifikasi hasil tindakan --}}
@@ -41,8 +52,54 @@
         <p class="panel-sub">Tinjau data instansi, lalu setujui atau tolak pengajuan.</p>
     </div>
 
-    <div class="table-scroll">
-        <table class="data-table" id="table-inbox">
+    {{-- Pencarian: tetap di server agar hasil & hitungan tab selalu akurat. --}}
+    <div class="panel-body">
+        <form method="GET" action="{{ route($awalan.'.inbox') }}" class="panel-toolbar" role="search">
+            @if ($statusAktif !== \App\Support\StatusPengajuan::SEMUA)
+                <input type="hidden" name="status" value="{{ $statusAktif }}">
+            @endif
+            <div class="row">
+                <label for="q">Cari instansi, organisasi, PIC, atau email</label>
+                <input type="text" id="q" name="q" value="{{ $kata }}" maxlength="100"
+                       placeholder="Contoh: Universitas Indonesia" autocomplete="off">
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-s">Cari</button>
+                @if ($kata !== '')
+                    <a href="{{ route($awalan.'.inbox', $statusAktif !== \App\Support\StatusPengajuan::SEMUA ? ['status' => $statusAktif] : []) }}" class="btn btn2 btn-s">Hapus pencarian</a>
+                @endif
+            </div>
+        </form>
+    </div>
+
+    {{-- Tab filter status. Tanpa JavaScript: tautan ?status= disaring server. --}}
+    <div class="panel-body status-tabs-body">
+        <div class="status-tabs" role="tablist" aria-label="Filter status pengajuan" data-status-tabs>
+            @foreach ($labelTab as $kunci => $label)
+                @php
+                    $aktif = $statusAktif === $kunci;
+                @endphp
+                <a href="{{ route($awalan.'.inbox', $tautan(['q' => $kata, 'status' => $kunci === \App\Support\StatusPengajuan::SEMUA ? '' : $kunci])) }}"
+                   id="tab-{{ $kunci }}"
+                   class="status-tab {{ $aktif ? 'on' : '' }}"
+                   role="tab"
+                   aria-selected="{{ $aktif ? 'true' : 'false' }}"
+                   aria-controls="panel-inbox"
+                   tabindex="{{ $aktif ? '0' : '-1' }}"
+                   data-status="{{ $kunci }}">
+                    {{ $label }}
+                    <span class="status-tab-count">{{ $hitung[$kunci] ?? 0 }}</span>
+                </a>
+            @endforeach
+        </div>
+    </div>
+
+    <div class="table-scroll" id="panel-inbox" role="tabpanel" tabindex="0"
+         aria-labelledby="tab-{{ $statusAktif }}">
+        <table class="data-table" id="table-inbox"
+               data-per-halaman="{{ \App\Support\PengajuanMasuk::PER_HALAMAN }}"
+               data-halaman="{{ $halaman }}"
+               data-status-aktif="{{ $statusAktif }}">
             <caption class="sr-only">Daftar pengajuan kerja sama yang masuk</caption>
             <thead>
                 <tr>
@@ -55,8 +112,25 @@
                 </tr>
             </thead>
             <tbody>
-                @forelse ($pengajuan as $row)
-                <tr id="row-inbox-{{ $row['id'] }}">
+                {{-- Baris kosong dipakai server (tanpa JS) dan diatur ulang oleh skrip. --}}
+                <tr data-kosong @if ($total > 0) hidden @endif>
+                    <td colspan="6" class="cell-empty">
+                        @if ($kata !== '')
+                            Tidak ada pengajuan yang cocok dengan pencarian &ldquo;{{ $kata }}&rdquo; pada filter ini.
+                        @else
+                            Belum ada pengajuan yang masuk pada filter ini.
+                        @endif
+                    </td>
+                </tr>
+                @foreach ($pengajuan as $row)
+                @php
+                    $kunciStatus = \App\Support\StatusPengajuan::kunci($row['status'] ?? null);
+                    $idBaris = (string) ($row['id'] ?? '');
+                    $tampil = in_array($idBaris, $idTampil, true);
+                @endphp
+                <tr id="row-inbox-{{ $row['id'] }}"
+                    data-status="{{ $kunciStatus }}"
+                    @if (! $tampil) hidden @endif>
                     <td><b class="cell-strong">{{ $row['instansi'] }}</b> <x-badge-berkas :kode="$row['jenis_berkas'] ?? null" /></td>
                     <td class="cell-muted">{{ $row['organisasi'] }}</td>
                     <td class="cell-muted">{{ $row['pic'] }}</td>
@@ -65,24 +139,31 @@
                         <div class="cell-faint">{{ $row['telp'] }}</div>
                     </td>
                     <td>
-                        @php
-                            $st = $row['status'];
-                            $cls = $st === 'Disetujui' ? 'badge badge-success'
-                                 : ($st === 'Ditolak' ? 'badge badge-danger' : 'badge badge-warning');
-                        @endphp
-                        <span class="{{ $cls }}">{{ $st }}</span>
+                        <span class="{{ \App\Support\StatusPengajuan::kelas($row['status'] ?? null) }}">{{ \App\Support\StatusPengajuan::label($row['status'] ?? null) }}</span>
                     </td>
                     <td>
                         <button type="button" class="btn btn-s" onclick="bukaModal({{ json_encode($row) }})">Review</button>
                     </td>
                 </tr>
-                @empty
-                <tr>
-                    <td colspan="6" class="cell-empty">Belum ada pengajuan yang masuk.</td>
-                </tr>
-                @endforelse
+                @endforeach
             </tbody>
         </table>
+    </div>
+
+    <div class="panel-body" data-nav-halaman @if ($halamanAkhir <= 1) hidden @endif>
+        <nav class="pagination-nav" aria-label="Navigasi halaman inbox">
+            <p class="cell-muted" role="status" data-info-halaman>
+                Menampilkan halaman {{ $halaman }} dari {{ $halamanAkhir }} &middot; {{ $total }} pengajuan
+            </p>
+            <div class="table-actions">
+                <a class="btn btn2 btn-s" rel="prev" data-arah="prev"
+                   href="{{ route($awalan.'.inbox', $tautan(['q' => $kata, 'status' => $statusAktif === \App\Support\StatusPengajuan::SEMUA ? '' : $statusAktif, 'page' => $halaman - 1])) }}"
+                   @if ($halaman <= 1) hidden @endif>Sebelumnya</a>
+                <a class="btn btn2 btn-s" rel="next" data-arah="next"
+                   href="{{ route($awalan.'.inbox', $tautan(['q' => $kata, 'status' => $statusAktif === \App\Support\StatusPengajuan::SEMUA ? '' : $statusAktif, 'page' => $halaman + 1])) }}"
+                   @if ($halaman >= $halamanAkhir) hidden @endif>Berikutnya</a>
+            </div>
+        </nav>
     </div>
 </div>
 
@@ -278,6 +359,115 @@ function modalShow(m) {
 function modalClose() {
     document.getElementById('ov').classList.remove('active');
 }
+
+// ---- Filter status Inbox: sisi klien, tanpa reload -------------------------
+// Tanpa JavaScript, tab tetap bekerja sebagai tautan ?status= yang disaring
+// server dan paginasi server. Dengan JavaScript, semua baris hasil pencarian
+// (sudah ada di DOM) disaring & dipaginasi ulang di sini.
+(function () {
+    var tabel = document.getElementById('table-inbox');
+    var tabList = document.querySelector('[data-status-tabs]');
+    var panel = document.getElementById('panel-inbox');
+    if (!tabel || !tabList) return;
+
+    var tabs = Array.prototype.slice.call(tabList.querySelectorAll('[role="tab"]'));
+    var rows = Array.prototype.slice.call(tabel.querySelectorAll('tbody tr[data-status]'));
+    var kosong = tabel.querySelector('[data-kosong]');
+    var nav = document.querySelector('[data-nav-halaman]');
+    var info = nav ? nav.querySelector('[data-info-halaman]') : null;
+    var prev = nav ? nav.querySelector('[data-arah="prev"]') : null;
+    var next = nav ? nav.querySelector('[data-arah="next"]') : null;
+    var perHalaman = parseInt(tabel.getAttribute('data-per-halaman'), 10) || 10;
+    var status = tabel.getAttribute('data-status-aktif') || 'semua';
+    var halaman = parseInt(tabel.getAttribute('data-halaman'), 10) || 1;
+
+    function cocok() {
+        return rows.filter(function (r) {
+            return status === 'semua' || r.getAttribute('data-status') === status;
+        });
+    }
+
+    function alamat(h) {
+        var params = new URLSearchParams(window.location.search);
+        if (status === 'semua') {
+            params.delete('status');
+        } else {
+            params.set('status', status);
+        }
+        if (h > 1) {
+            params.set('page', String(h));
+        } else {
+            params.delete('page');
+        }
+        var q = params.toString();
+        return window.location.pathname + (q ? '?' + q : '');
+    }
+
+    function gambar() {
+        var daftar = cocok();
+        var akhir = Math.max(1, Math.ceil(daftar.length / perHalaman));
+        halaman = Math.min(Math.max(1, halaman), akhir);
+        var mulai = (halaman - 1) * perHalaman;
+
+        rows.forEach(function (r) { r.hidden = true; });
+        daftar.slice(mulai, mulai + perHalaman).forEach(function (r) { r.hidden = false; });
+
+        if (kosong) kosong.hidden = daftar.length !== 0;
+
+        if (nav) {
+            nav.hidden = akhir <= 1;
+            if (info) {
+                info.textContent = 'Menampilkan halaman ' + halaman + ' dari ' + akhir
+                    + ' \u00b7 ' + daftar.length + ' pengajuan';
+            }
+            if (prev) {
+                prev.hidden = halaman <= 1;
+                prev.setAttribute('href', alamat(halaman - 1));
+            }
+            if (next) {
+                next.hidden = halaman >= akhir;
+                next.setAttribute('href', alamat(halaman + 1));
+            }
+        }
+    }
+
+    function pilih(kunci) {
+        status = kunci;
+        halaman = 1;
+        tabs.forEach(function (t) {
+            var aktif = t.getAttribute('data-status') === kunci;
+            t.classList.toggle('on', aktif);
+            t.setAttribute('aria-selected', aktif ? 'true' : 'false');
+            t.tabIndex = aktif ? 0 : -1;
+        });
+        if (panel) panel.setAttribute('aria-labelledby', 'tab-' + kunci);
+        gambar();
+    }
+
+    tabs.forEach(function (tab, i) {
+        tab.addEventListener('click', function (e) {
+            e.preventDefault();
+            pilih(tab.getAttribute('data-status'));
+        });
+
+        tab.addEventListener('keydown', function (e) {
+            var tujuan = null;
+            if (e.key === 'ArrowRight') tujuan = (i + 1) % tabs.length;
+            else if (e.key === 'ArrowLeft') tujuan = (i - 1 + tabs.length) % tabs.length;
+            else if (e.key === 'Home') tujuan = 0;
+            else if (e.key === 'End') tujuan = tabs.length - 1;
+            if (tujuan === null) return;
+            e.preventDefault();
+            tabs[tujuan].focus();
+            pilih(tabs[tujuan].getAttribute('data-status'));
+        });
+    });
+
+    if (prev) prev.addEventListener('click', function (e) { e.preventDefault(); halaman -= 1; gambar(); });
+    if (next) next.addEventListener('click', function (e) { e.preventDefault(); halaman += 1; gambar(); });
+
+    gambar();
+})();
 </script>
 
 @endsection

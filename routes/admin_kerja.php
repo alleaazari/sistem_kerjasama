@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminDokumenController;
 use App\Http\Controllers\AdminInboxController;
 use App\Http\Controllers\AdminMitraController;
 use App\Support\AdminAkses;
@@ -37,6 +38,13 @@ Route::middleware($hanya('inbox.approve'))->group(function () {
 
 Route::middleware($hanya('inbox.reject'))->group(function () {
     Route::post('/inbox/{id}/reject', [AdminInboxController::class, 'tolak'])->name('inbox.reject');
+});
+
+// ---------------- DOKUMEN KERJA SAMA ----------------
+// Rangka arsip dokumen (fitur 4 mengisi berkas & aksinya). Satu route dipakai
+// dua peran; middleware menentukan siapa yang benar-benar boleh membuka.
+Route::middleware($hanya('dokumen'))->group(function () {
+    Route::get('/dokumen', [AdminDokumenController::class, 'indeks'])->name('dokumen');
 });
 
 // ---------------- DRAF PROPOSAL AI ----------------

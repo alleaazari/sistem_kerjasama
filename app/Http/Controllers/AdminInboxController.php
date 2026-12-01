@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Support\LogAktivitas;
+use App\Support\ParameterKueri;
 use App\Support\PengajuanMasuk;
+use App\Support\StatusPengajuan;
 use App\Support\SuratPenolakan;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,10 +23,53 @@ use Illuminate\View\View;
  */
 class AdminInboxController extends Controller
 {
-    /** Daftar pengajuan yang masuk. */
-    public function indeks(): View
+    /**
+     * Daftar pengajuan yang masuk, dengan pencarian, filter status, dan
+     * paginasi.
+     *
+     * Semua baris hasil pencarian dikirim ke view agar tab status dapat
+     * menyaring di sisi klien tanpa reload. Tanpa JavaScript, tab tetap
+     * bekerja sebagai tautan ?status= yang disaring di server, dan paginasi
+     * server menentukan baris yang tampil (baris lain ditandai `hidden`).
+     *
+     * TODO-BACKEND: saat pengajuan pindah ke tabel DB, hitung tab dengan
+     * `GROUP BY status` dan paginasikan di SQL; jangan lagi mengirim seluruh
+     * baris ke halaman.
+     */
+    public function indeks(Request $request): View
     {
-        return view('admin.inbox', ['pengajuan' => PengajuanMasuk::all()]);
+        $kata = ParameterKueri::teks($request->query('q'));
+        $status = StatusPengajuan::filter($request->query('status'));
+
+        $semua = PengajuanMasuk::cariKata($kata);
+        $hitung = StatusPengajuan::hitung($semua);
+
+        $disaring = $status === StatusPengajuan::SEMUA
+            ? $semua
+            : array_values(array_filter(
+                $semua,
+                fn (array $row): bool => StatusPengajuan::kunci($row['status'] ?? null) === $status
+            ));
+
+        $hasil = PengajuanMasuk::halaman($disaring, (int) $request->query('page', 1));
+
+        // Baris yang tampil tanpa JavaScript (halaman aktif). Dengan JavaScript,
+        // seluruh baris di DOM dipaginasi ulang di sisi klien.
+        $idTampil = array_map(
+            fn (array $row): string => (string) ($row['id'] ?? ''),
+            $hasil['data']
+        );
+
+        return view('admin.inbox', [
+            'pengajuan' => $semua,
+            'idTampil' => $idTampil,
+            'hitung' => $hitung,
+            'statusAktif' => $status,
+            'kata' => $kata,
+            'halaman' => $hasil['halaman'],
+            'halamanAkhir' => $hasil['halaman_akhir'],
+            'total' => $hasil['total'],
+        ]);
     }
 
     /** Setujui satu pengajuan. */

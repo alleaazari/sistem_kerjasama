@@ -14,6 +14,7 @@ use App\Support\MasaAktifMitra;
 use App\Support\Mou\PendaftaranPlaceholder;
 use App\Support\Mou\RendererDokumen;
 use App\Support\Mou\StrukturTemplateMou;
+use App\Support\ParameterKueri;
 use App\Support\PengajuanMasuk;
 use App\Support\StatusKerjasama;
 use Illuminate\Http\RedirectResponse;
@@ -47,7 +48,7 @@ class AdminSuperadminController extends Controller
         $kodeDaftar = array_keys($semua);
         sort($kodeDaftar);
 
-        $dipilih = (string) $request->query('kode', '');
+        $dipilih = ParameterKueri::teks($request->query('kode'));
         if (! in_array($dipilih, $kodeDaftar, true)) {
             $dipilih = $kodeDaftar[0] ?? '';
         }
@@ -252,11 +253,11 @@ class AdminSuperadminController extends Controller
     public function aktivitas(Request $request): View
     {
         $filter = [
-            'peran' => (string) $request->query('peran', ''),
-            'aksi' => (string) $request->query('aksi', ''),
-            'dari' => (string) $request->query('dari', ''),
-            'sampai' => (string) $request->query('sampai', ''),
-            'q' => (string) $request->query('q', ''),
+            'peran' => ParameterKueri::teks($request->query('peran')),
+            'aksi' => ParameterKueri::teks($request->query('aksi')),
+            'dari' => ParameterKueri::teks($request->query('dari')),
+            'sampai' => ParameterKueri::teks($request->query('sampai')),
+            'q' => ParameterKueri::teks($request->query('q')),
         ];
 
         // Tanggal dari URL dipakai untuk menyaring, jadi wajib berformat benar.

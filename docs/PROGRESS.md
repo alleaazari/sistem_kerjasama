@@ -1268,3 +1268,140 @@ Tiga pilihan kini terhubung **1-ke-1** ke tiga template berbeda:
   kolom `sasaran_mitra` di tabel `bidang`.
 - `PEMDA_PDP` memakai template terpisah (bukan toggle runtime); bila nanti ada
   lebih banyak varian, pertimbangkan kolom `pasal_nonaktif` per bidang.
+
+---
+
+## Fitur 3 — Menu Dokumen dan Filter Status Inbox (SELESAI)
+
+Branch: `feat/fase-1-berkas`. Commit: `feat(admin): menu dokumen dan filter status inbox`.
+
+### Ringkasan
+Menu **Dokumen** muncul di sidebar untuk Superadmin dan Admin Kerja Sama, tepat
+setelah **Inbox Pengajuan** dan sebelum **Draf Proposal AI**. Halaman `/dokumen`
+masih berupa rangka tabel (berkas & unduh dikerjakan pada fitur 4). Inbox
+Pengajuan kini punya kolom Status berbadge dan tab filter berhitung yang
+menyaring tanpa reload, dengan fallback `?status=` yang disaring server.
+
+### Keputusan
+- **Satu peta izin** (`config/admin_akses.php`): kemampuan `dokumen` ditambahkan
+  ke `halaman` dan ke `kemampuan[]` Superadmin + Admin Kerja Sama. Admin Konten
+  tidak memilikinya; `routes/admin_kerja.php` bahkan tidak dimuat untuk peran itu,
+  sehingga URL-nya 404.
+- **Satu controller + satu view untuk dua prefix.** Nama route mengikuti awalan
+  peran yang sudah berlaku di repo: `superadmin.dokumen` dan `kerjasama.dokumen`
+  (peran `admin_kerjasama` memang memakai awalan `kerjasama` sejak fase A, bukan
+  `admin_kerjasama`). Tautan sidebar dibuat dari `AdminAkses::menu()` yang
+  memanggil `route()`, tanpa URL hardcode.
+- **Data dokumen sementara** di `storage/app/dokumen_mitra.json` lewat
+  `App\Support\DokumenMitra` (pola sama seperti masa aktif / draf). Seed berisi
+  empat baris, termasuk satu tanpa jenis berkas & tanpa tanggal agar badge "-"
+  dan teks "Belum tersedia" ikut teruji.
+- **Status Inbox satu sumber** di `config/kerjasama.php` `status_pengajuan`
+  (`menunggu → Pending/warning`, `disetujui → Approved/success`,
+  `ditolak → Ditolak/danger`). Nilai tersimpan tetap bahasa Indonesia; label
+  tampilan tidak pernah ikut ditulis. Status asing tidak dibuatkan tab, tetapi
+  barisnya tetap tampil dengan label aslinya.
+- **Tab: dua jalur yang sama-sama benar.** Tanpa JS, tab adalah tautan
+  `?status=` (`StatusPengajuan::filter()` hanya menerima whitelist; nilai asing
+  kembali ke `semua`) dan paginasi disaring server. Dengan JS, semua baris hasil
+  pencarian sudah ada di DOM dan disaring/dipaginasi ulang memakai atribut
+  `data-status`, tanpa reload.
+- **Aksesibilitas tab**: `role="tablist"`/`role="tab"` + `role="tabpanel"`,
+  `aria-selected`, `tabindex` roving, `aria-controls`/`aria-labelledby` yang
+  ikut diperbarui saat tab diganti, dan navigasi panah/Home/End. Tab dapat digulir
+  horizontal di ponsel (`overflow-x: auto`).
+- **Pembacaan query string dikeraskan.** `?q[]=…` / `?page[]=…` sebelumnya bisa
+  memicu `ErrorException` (500) karena cast array ke string. Ditambahkan
+  `App\Support\ParameterKueri::teks()` yang hanya menerima string, memangkas
+  spasi, dan membatasi 100 karakter; dipakai Inbox, Dokumen, Draf Proposal, Masa
+  Aktif, dan Aktivitas.
+- **Aksi setujui/tolak tidak diubah.** Form tetap POST ke route aksi yang sama;
+  `back()` mengembalikan pengguna ke URL Inbox lengkap dengan filter yang sedang
+  aktif, dan setiap keputusan tetap tercatat di `LogAktivitas`.
+
+### File
+DIBUAT
+- `app/Http/Controllers/AdminDokumenController.php` — indeks dokumen (satu
+  controller dua prefix), pencarian + paginasi.
+- `app/Support/DokumenMitra.php` — penyimpanan demo, pencarian, paginasi,
+  tanggal tampil, status `Bermitra`; `TODO-BACKEND` tabel `dokumen` + disk privat.
+- `app/Support/StatusPengajuan.php` — label, warna, validasi `?status=`, hitungan
+  tab dari config.
+- `app/Support/ParameterKueri.php` — pembaca query string aman (string saja,
+  maks 100 karakter).
+- `resources/views/admin/dokumen.blade.php` — tabel, pencarian, paginasi, state
+  kosong, badge `Bermitra`, tombol unduh nonaktif (fitur 4).
+- `tests/Feature/Fitur3AdminTest.php` — 23 test: menu/akses per peran, dua nama
+  route satu controller, isi tabel, pencarian/paginasi/state kosong, pemetaan
+  status, tab per status, nilai `?status=` asing, kombinasi pencarian+paginasi,
+  data lama tanpa status, aksi setujui/tolak + log, query array, kontras badge,
+  dan CSS tab yang dapat digulir.
+
+DIUBAH
+- `config/admin_akses.php` — halaman `dokumen` (label, section `kerja`, ikon),
+  kemampuan Superadmin & Admin Kerja Sama, komentar matriks.
+- `config/kerjasama.php` — `status_pengajuan` (satu sumber label/warna).
+- `routes/admin_kerja.php` — route GET `/dokumen` per prefix, middleware dari
+  peta izin.
+- `bootstrap/app.php` — `routes/admin_kerja.php` juga dimuat untuk peran yang
+  punya kemampuan `dokumen`.
+- `app/Support/PengajuanMasuk.php` — pencarian & paginasi dipusatkan untuk Inbox.
+- `app/Http/Controllers/AdminInboxController.php` — filter status, hitungan tab,
+  komentar `TODO-BACKEND` (GROUP BY + paginasi SQL).
+- `app/Http/Controllers/{AdminDokumen,AdminInbox,AdminMitra,AdminSuperadmin}Controller.php`
+  — memakai `ParameterKueri::teks()` agar query array tidak menjadi 500.
+- `resources/views/admin/inbox.blade.php` — kolom Status, tab + hitungan, filter
+  JS, panel tab, guard peran untuk form keputusan.
+- `resources/views/partials/ikon-admin.blade.php` — ikon `dokumen` (folder).
+- `public/assets/admin/css/panel.css` — `.status-tabs`, `.status-tab`,
+  `.status-tab-count`, `.pagination-nav`, `.btn[disabled]`.
+- `tests/Feature/Auth/AdminKontenTest.php` — `dokumen` masuk daftar URL yang
+  harus 404 untuk admin konten.
+- `tests/Feature/Auth/MatriksAksesTest.php` — kontrak kemampuan `admin_kerjasama`
+  + menu dokumen + lintas prefix.
+
+### Keamanan
+- [x] Otorisasi di server, bukan menu: `dokumen` hanya untuk Superadmin &
+  Admin Kerja Sama; prefix lain dan Admin Konten 404
+  (`Fitur3AdminTest` "akses halaman Dokumen mengikuti peta izin").
+- [x] `?status=` divalidasi whitelist; nilai asing/array diabaikan tanpa error
+  dan tanpa tercermin mentah ke HTML (test "parameter status asing...").
+- [x] Pencarian di-escape Blade; tidak ada `innerHTML` di skrip tab
+  (test "tab status dapat digulir horizontal dan skrip tidak memakai innerHTML").
+- [x] Query string berbentuk array tidak menghasilkan 500 di beberapa halaman
+  (test "parameter kueri berbentuk array tidak membuat halaman error").
+- [x] Aksi setujui/tolak tetap lewat route + CSRF yang sudah ada, dan tetap
+  tercatat di log aktivitas setelah filter (test "aksi setujui dan tolak...").
+- [x] Tidak ada ID berurutan baru di URL: halaman Dokumen tidak memakai ID;
+  route aksi Inbox tetap memakai `{id}` yang sudah ada sebelumnya.
+- [x] Badge status memenuhi kontras AA (test kontras untuk warning/success/danger).
+
+### Pengecekan
+- `php artisan test --without-tty` → **482 test, 482 lolos** (3037 assertion).
+- `php vendor/bin/pint --test` → passed.
+- `php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress` → 0 error.
+- `npm run build` → berhasil.
+
+### Catatan untuk backend
+- `DokumenMitra` → tabel `dokumen` (`uuid`, `mitra_id`, `jenis_berkas`,
+  `tanggal_disetujui`, `berkas_path`, `berkas_nama_asli`, `status`); berkas di
+  disk privat, unduh lewat controller ber-Policy dengan
+  `X-Content-Type-Options: nosniff`.
+- `PengajuanMasuk` → tabel `pengajuan` ber-UUID; hitung tab dengan `GROUP BY
+  status`, paginasi di SQL (jangan kirim semua baris ke halaman).
+- Status pengajuan sebaiknya menjadi enum/kunci di DB, bukan teks bebas; label
+  tampilan tetap dari config/terjemahan.
+- Tambahkan indeks `(status, dibuat_pada)` untuk filter + urutan Inbox.
+
+### Menunggu konfirmasi user
+- Nama route peran Admin Kerja Sama memakai `kerjasama.dokumen` (bukan
+  `admin_kerjasama.dokumen`) agar konsisten dengan seluruh route peran itu;
+  mohon dikonfirmasi bila contoh di brief harus diikuti secara harfiah.
+- Data contoh Dokumen masih di `storage/app/dokumen_mitra.json`; isi & bentuk
+  berkas menunggu fitur 4.
+- Label status memakai istilah Inggris "Pending"/"Approved" sesuai brief,
+  sedangkan "Ditolak" tetap Indonesia — mohon dikonfirmasi bila ingin seragam.
+
+### Langkah berikutnya
+- Fitur 4: isi halaman Dokumen (unggah, simpan di disk privat, unduh
+  ber-otorisasi, pratinjau) serta penyesuaian kolom bila diperlukan.

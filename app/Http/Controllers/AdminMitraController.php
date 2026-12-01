@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Support\DrafMitra;
 use App\Support\LogAktivitas;
 use App\Support\MasaAktifMitra;
+use App\Support\ParameterKueri;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ class AdminMitraController extends Controller
     /** Halaman draf proposal AI: saring, urut terbaru, per halaman. */
     public function draf(Request $request): View
     {
-        $kata = (string) $request->query('q', '');
+        $kata = ParameterKueri::teks($request->query('q'));
         $halaman = (int) $request->query('page', 1);
 
         $hasil = DrafMitra::halaman(DrafMitra::cariKata($kata), $halaman);
@@ -72,7 +73,7 @@ class AdminMitraController extends Controller
     /** Halaman masa aktif mitra. */
     public function masaAktif(Request $request): View
     {
-        $kata = (string) $request->query('q', '');
+        $kata = ParameterKueri::teks($request->query('q'));
         $halaman = (int) $request->query('page', 1);
 
         $hasil = MasaAktifMitra::halaman(MasaAktifMitra::cariKata($kata), $halaman);

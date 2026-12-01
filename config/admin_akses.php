@@ -23,11 +23,12 @@
 | peran otomatis 404, bukan hanya disembunyikan dari menu.
 |
 | Matriks yang berlaku (lihat dokumentasi fase):
-|   Superadmin      : dashboard, inbox + setuju/tolak, draf + unduh,
+|   Superadmin      : dashboard, inbox + setuju/tolak, dokumen, draf + unduh,
 |                     masa aktif + atur, profil/visi misi, artikel, galeri,
 |                     aktivitas, pengguna
-|   Admin Kerja Sama: inbox + setuju/tolak, draf + unduh, masa aktif + atur
-|                     (setelah login langsung ke inbox, tanpa dashboard)
+|   Admin Kerja Sama: inbox + setuju/tolak, dokumen, draf + unduh,
+|                     masa aktif + atur (setelah login langsung ke inbox,
+|                     tanpa dashboard)
 |   Admin Konten    : dashboard data mitra diterima (baca-saja), profil/visi
 |                     misi, artikel, galeri (setelah login langsung ke
 |                     dashboard data mitra diterima)
@@ -71,6 +72,15 @@ return [
             'label' => 'Inbox Pengajuan',
             'section' => 'kerja',
             'ikon' => 'inbox',
+        ],
+
+        // Arsip dokumen kerja sama mitra. Hanya Superadmin & Admin Kerja Sama;
+        // rutenya didaftarkan sekali di routes/admin_kerja.php untuk kedua peran.
+        'dokumen' => [
+            'route' => 'dokumen',
+            'label' => 'Dokumen',
+            'section' => 'kerja',
+            'ikon' => 'dokumen',
         ],
 
         'draf' => [
@@ -202,6 +212,7 @@ return [
             'kemampuan' => [
                 'dashboard',
                 'inbox', 'inbox.approve', 'inbox.reject',
+                'dokumen',
                 'draf', 'draf_proposal.unduh',
                 'masa_aktif', 'masa_aktif.atur',
                 'aktivitas',
@@ -227,6 +238,7 @@ return [
             // menyetujui, menolak (surat resmi + WhatsApp), dan mengunduh draf.
             'kemampuan' => [
                 'inbox', 'inbox.approve', 'inbox.reject',
+                'dokumen',
                 'draf', 'draf_proposal.unduh',
                 'masa_aktif', 'masa_aktif.atur',
             ],

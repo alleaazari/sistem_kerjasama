@@ -32,7 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 // agar admin_konten tidak pernah terdaftar ke rute terlarang.
                 if (array_intersect(
                     AdminAkses::kemampuan($peran),
-                    ['inbox', 'draf', 'masa_aktif']
+                    ['inbox', 'dokumen', 'draf', 'masa_aktif']
                 ) !== []) {
                     $grup()->group(base_path('routes/admin_kerja.php'));
                 }
