@@ -4,6 +4,16 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title') - Portal Kerja Sama KEMKOMDIGI</title>
+    {{--
+        Kolom meta per halaman. "keywords" hanyalah penanda fitur: mesin
+        pencari besar (Google) tidak lagi memakainya sebagai faktor peringkat,
+        jadi isinya cukup untuk keterbukaan data, bukan untuk SEO.
+    --}}
+    @hasSection('keywords')
+    <meta name="keywords" content="@yield('keywords')">
+    @endif
+    <link rel="alternate" type="application/rss+xml" title="Kabar Kerja Sama Komdigi" href="{{ route('artikel.feed') }}">
+    @stack('meta')
     {{-- Font dimuat SEKALI di sini: Plus Jakarta Sans (heading) + Inter (body). --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -14,6 +24,7 @@
     <x-asset path="assets/user/css/style.css" />
     <x-asset path="assets/shared/css/components.css" />
     <x-asset path="assets/shared/css/badge-berkas.css" />
+    <x-asset path="assets/user/css/artikel.css" />
     <x-asset path="assets/shared/css/footer.css" />
     @if (request()->routeIs('landing'))
     <x-asset path="assets/user/css/landing.css" />

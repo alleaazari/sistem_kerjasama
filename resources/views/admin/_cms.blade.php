@@ -33,6 +33,24 @@
             <label for="tambah-konten">{{ $labelIsi }}</label>
             <textarea id="tambah-konten" name="konten" rows="4" placeholder="Masukkan isi atau keterangan"></textarea>
         </div>
+        <div class="row">
+            <label for="tambah-keyword">Keyword</label>
+            <input type="text" id="tambah-keyword" name="keyword" placeholder="Pisahkan dengan koma, contoh: kerjasama komdigi, pelatihan digital" maxlength="450">
+            <small class="field-hint">Maksimal 10 keyword, masing-masing hingga 40 karakter. Disimpan dalam huruf kecil tanpa duplikat.</small>
+        </div>
+        <div class="row">
+            <label for="tambah-tag">Hashtag / Tag</label>
+            {{-- Chip dibangun skrip; tanpa JS input teks ini tetap terkirim
+                 sebagai tags[] berisi "Komdigi, Pelatihan". --}}
+            <div class="chip-input" data-chip-input>
+                <ul class="chip-list" data-chip-list role="list" aria-label="Tag terpilih"></ul>
+                <input type="text" class="chip-field" data-chip-field maxlength="60"
+                       aria-describedby="hint-tambah-tag"
+                       placeholder="Ketik tag lalu Enter atau koma">
+                <ul class="sr-only" data-chip-hidden></ul>
+            </div>
+            <small class="field-hint" id="hint-tambah-tag">Maksimal 10 tag, masing-masing hingga 30 karakter. Hanya huruf, angka, dan garis bawah.</small>
+        </div>
         <div class="form-actions">
             <button class="btn">Simpan dan publikasikan</button>
             <button type="button" class="btn btn2" onclick="toggleForm('form-tambah')">Batal</button>
@@ -63,7 +81,7 @@
                         <td>
                             <div class="table-actions">
                                 <button type="button" class="btn btn-s"
-                                        onclick="bukaEdit('{{ $r['id'] }}','{{ addslashes($r['judul']) }}','{{ addslashes($r['konten'] ?? '') }}')">Edit</button>
+                                        onclick="bukaEdit('{{ $r['id'] }}','{{ addslashes($r['judul']) }}','{{ addslashes($r['konten'] ?? '') }}','{{ addslashes(implode(', ', \App\Support\ArtikelTaxonomy::keywordTersimpan($r['keyword'] ?? []))) }}','{{ addslashes(implode(',', \App\Support\ArtikelTaxonomy::tagTersimpan($r['tags'] ?? []))) }}')">Edit</button>
                                 <form method="POST" action="{{ route(\App\Support\AdminAkses::awalanRouteSesi().'.'.$jenis.'.delete', $r['id']) }}"
                                       onsubmit="return confirm('Hapus item ini?')">
                                     @csrf
@@ -98,6 +116,21 @@
             <div class="row">
                 <label for="edit-konten">{{ $labelIsi }}</label>
                 <textarea id="edit-konten" name="konten" rows="4"></textarea>
+            </div>
+            <div class="row">
+                <label for="edit-keyword">Keyword</label>
+                <input type="text" id="edit-keyword" name="keyword" placeholder="Pisahkan dengan koma, contoh: kerjasama komdigi, pelatihan digital" maxlength="450">
+            </div>
+            <div class="row">
+                <label for="edit-tag">Hashtag / Tag</label>
+                <div class="chip-input" data-chip-input>
+                    <ul class="chip-list" data-chip-list role="list" aria-label="Tag terpilih"></ul>
+                    <input type="text" class="chip-field" data-chip-field maxlength="60"
+                           aria-describedby="hint-edit-tag"
+                           placeholder="Ketik tag lalu Enter atau koma">
+                    <ul class="sr-only" data-chip-hidden></ul>
+                </div>
+                <small class="field-hint" id="hint-edit-tag">Maksimal 10 tag, masing-masing hingga 30 karakter. Hanya huruf, angka, dan garis bawah.</small>
             </div>
             <div class="row">
                 <label for="fi-edit">Ganti gambar (opsional)</label>
@@ -139,12 +172,20 @@ function previewFile(input, nmId, prevId) {
     }
 }
 
-function bukaEdit(id, judul, konten) {
+function bukaEdit(id, judul, konten, keyword, tag) {
     document.getElementById('edit-judul').value = judul;
     document.getElementById('edit-konten').value = konten;
+    document.getElementById('edit-keyword').value = keyword;
     document.getElementById('nm-edit').textContent = '';
     document.getElementById('prev-edit').hidden = true;
     document.getElementById('fi-edit').value = '';
+
+    // Isi chip dari tag tersimpan (string dipisah koma dari server).
+    var wadah = document.getElementById('form-edit').querySelector('[data-chip-input]');
+    if (wadah) {
+        var sesudah = tag ? tag.split(',') : [];
+        setChips(wadah, sesudah, 'edit');
+    }
 
     // Prefix panel diambil dari peran yang login, bukan ditulis di klien.
     var adminBase = "{{ url(\App\Support\AdminAkses::path(\App\Support\AdminAkses::peranSesi() ?? 'superadmin')) }}";
@@ -152,6 +193,142 @@ function bukaEdit(id, judul, konten) {
 
     document.getElementById('modal-edit').classList.add('active');
 }
+
+// ---------------------------------------------------------------- chip tag
+// Nilai tag dikirim sebagai hidden input tags[]. Tanpa JS, input teks
+// (name="tags[]") tetap terkirim dan server memecahnya di koma.
+var MAKS_TAG = 10;
+var PANJANG_TAG = 30;
+
+function bersihkanTag(nilai) {
+    // Spasi & simbol dibuang; hanya huruf, angka, garis bawah.
+    return nilai.replace(/[^\p{L}\p{N}_]+/gu, '');
+}
+
+function setChips(wadah, daftar, awalan) {
+    if (!wadah) return;
+    var list = wadah.querySelector('[data-chip-list]');
+    var simpan = wadah.querySelector('[data-chip-hidden]');
+    var field = wadah.querySelector('[data-chip-field]');
+    list.textContent = '';
+    simpan.textContent = '';
+
+    var terpakai = {};
+    var jumlah = 0;
+
+    daftar.forEach(function (mentah) {
+        var tag = bersihkanTag(String(mentah).trim());
+        if (tag === '' || tag.length > PANJANG_TAG || jumlah >= MAKS_TAG) return;
+        var kunci = tag.toLowerCase();
+        if (terpakai[kunci]) return;
+        terpakai[kunci] = true;
+        jumlah++;
+        tambahChip(wadah, tag, awalan);
+    });
+
+    if (field) field.value = '';
+}
+
+function tambahChip(wadah, tag, awalan) {
+    var list = wadah.querySelector('[data-chip-list]');
+    var simpan = wadah.querySelector('[data-chip-hidden]');
+
+    var li = document.createElement('li');
+    li.className = 'chip';
+
+    var teks = document.createElement('span');
+    teks.className = 'chip-teks';
+    teks.textContent = '#' + tag; // textContent: tidak ada HTML dari input.
+
+    var hapus = document.createElement('button');
+    hapus.type = 'button';
+    hapus.className = 'chip-hapus';
+    hapus.setAttribute('aria-label', 'Hapus tag ' + tag);
+    hapus.textContent = '\u00d7';
+    hapus.addEventListener('click', function () {
+        var tujuan = list.contains(li) ? list : simpan;
+        tujuan.removeChild(li);
+        if (list.children.length > 0) {
+            var terakhir = list.querySelector('.chip-hapus');
+            if (terakhir) terakhir.focus();
+        } else {
+            var f = wadah.querySelector('[data-chip-field]');
+            if (f) f.focus();
+        }
+    });
+
+    li.appendChild(teks);
+    li.appendChild(hapus);
+
+    var hidden = document.createElement('input');
+    hidden.type = 'hidden';
+    hidden.name = 'tags[]';
+    hidden.value = tag;
+    li.appendChild(hidden);
+
+    list.appendChild(li);
+}
+
+function komitChip(wadah, awalan) {
+    var field = wadah.querySelector('[data-chip-field]');
+    var list = wadah.querySelector('[data-chip-list]');
+    if (!field) return;
+
+    // Satu ketikan bisa berisi beberapa tag dipisah koma.
+    field.value.split(',').forEach(function (mentah) {
+        var tag = bersihkanTag(mentah.trim());
+        if (tag === '' || tag.length > PANJANG_TAG) return;
+        if (list.children.length >= MAKS_TAG) return;
+        var kunci = tag.toLowerCase();
+        var ada = false;
+        list.querySelectorAll('input[name="tags[]"]').forEach(function (h) {
+            if (h.value.toLowerCase() === kunci) ada = true;
+        });
+        if (ada) return;
+        tambahChip(wadah, tag, awalan);
+    });
+
+    field.value = '';
+}
+
+(function () {
+    document.querySelectorAll('[data-chip-input]').forEach(function (wadah) {
+        var field = wadah.querySelector('[data-chip-field]');
+        var awalan = wadah.closest('form') && wadah.closest('form').id === 'form-edit' ? 'edit' : 'tambah';
+        if (!field) return;
+
+        // Tanpa JS wadah ini berisi input teks biasa; begitu skrip aktif,
+        // input itu dinamai tags[] agar terkirim bila pengguna tidak menambah
+        // chip (perilaku setara fallback).
+        field.setAttribute('name', 'tags[]');
+
+        field.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ',') {
+                e.preventDefault();
+                komitChip(wadah, awalan);
+            } else if (e.key === 'Backspace' && field.value === '') {
+                var chips = wadah.querySelector('[data-chip-list]').children;
+                if (chips.length > 0) {
+                    chips[chips.length - 1].remove();
+                }
+            }
+        });
+
+        field.addEventListener('blur', function () {
+            komitChip(wadah, awalan);
+        });
+
+        // Tempel teks berkoma langsung jadi chip.
+        field.addEventListener('paste', function (e) {
+            var teks = (e.clipboardData || window.clipboardData).getData('text');
+            if (teks && teks.indexOf(',') !== -1) {
+                e.preventDefault();
+                field.value = teks;
+                komitChip(wadah, awalan);
+            }
+        });
+    });
+})();
 
 function tutupEdit() {
     document.getElementById('modal-edit').classList.remove('active');

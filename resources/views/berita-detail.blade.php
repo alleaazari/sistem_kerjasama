@@ -2,6 +2,15 @@
 @section('title', $artikel['judul'])
 @section('body_class', 'berita-detail-page')
 
+@php
+    // Tag & keyword artikel; data lama tanpa kolom ini -> daftar kosong.
+    $tagArtikel = \App\Support\ArtikelTaxonomy::tagTersimpan($artikel['tags'] ?? []);
+    $keywordArtikel = \App\Support\ArtikelTaxonomy::keywordTersimpan($artikel['keyword'] ?? []);
+@endphp
+
+{{-- Keyword artikel di-escape otomatis oleh @yield (atribut keluar aman). --}}
+@section('keywords', implode(', ', $keywordArtikel))
+
 @section('content')
 @php
     $slug = \Illuminate\Support\Str::slug($artikel['judul'] ?? '');
@@ -41,6 +50,19 @@
                 <p>{{ $artikel['konten'] }}</p>
             @endforelse
         </div>
+
+        @if (count($tagArtikel) > 0)
+        <div class="berita-tags">
+            <h2 class="berita-tags-title">Tag</h2>
+            <ul class="chip-list chip-list-inline" role="list" aria-label="Tag artikel">
+                @foreach ($tagArtikel as $t)
+                <li>
+                    <a class="chip chip-tautan" href="{{ route('artikel.tag', $t) }}">#{{ $t }}</a>
+                </li>
+                @endforeach
+            </ul>
+        </div>
+        @endif
     </article>
 
     <!-- Artikel lain -->

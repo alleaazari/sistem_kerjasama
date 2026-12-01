@@ -619,6 +619,88 @@ table.data-table tbody tr:hover {
   border-top: 1px solid var(--border);
 }
 
+/* ---- Input chip tag (artikel) ----------------------------------------- */
+.field-hint {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.chip-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 8px;
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.chip-input:focus-within {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+  border-color: var(--brand-600);
+}
+
+.chip-list {
+  display: contents;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 9px;
+  font-size: var(--text-sm);
+  color: var(--text);
+  background-color: var(--surface-strong);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.chip-hapus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--text-muted);
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.chip-hapus:hover {
+  color: var(--text);
+  background-color: var(--border);
+}
+
+.chip-hapus:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 1px;
+}
+
+.chip-input .chip-field {
+  flex: 1 1 160px;
+  min-width: 160px;
+  min-height: 30px;
+  padding: 4px 6px;
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  color: var(--text);
+  background: none;
+  border: 0;
+  outline: none;
+}
+
 /* ---- Pratinjau surat ---------------------------------------------------- */
 .mail-preview {
   white-space: pre-wrap;

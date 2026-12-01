@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\MitraController;
 use App\Http\Requests\StorePengajuanRequest;
+use App\Support\ArtikelTaxonomy;
 use App\Support\LandingCms;
 use App\Support\UnitKerja;
 use Illuminate\Http\Request;
@@ -106,6 +107,72 @@ Route::get('/berita/{slug}', function (string $slug) {
         'daftar' => $daftar,
     ]);
 })->name('berita.detail');
+
+/** Semua artikel publik, urut sesuai CMS. Satu sumber untuk detail/tag/feed. */
+$artikelPublik = static function (): array {
+    $daftar = app(LandingCms::class)->all()['artikel'] ?? [];
+
+    if (empty($daftar)) {
+        $daftar = config('landing_cms.artikel', []);
+    }
+
+    return array_values(array_filter((array) $daftar, 'is_array'));
+};
+
+// Daftar artikel terfilter tag. Nilai tag divalidasi lewat normalizer yang
+// sama dengan form admin, jadi token aneh/injeksi hanya menghasilkan daftar
+// kosong — tidak pernah masuk kueri atau HTML mentah.
+Route::get('/artikel/tag/{tag}', function (string $tag) use ($artikelPublik) {
+    $tagBersih = ArtikelTaxonomy::tag($tag)[0] ?? '';
+    abort_if($tagBersih === '', 404);
+
+    $hasil = [];
+    foreach ($artikelPublik() as $a) {
+        if (ArtikelTaxonomy::memuatTag($a['tags'] ?? [], $tagBersih)) {
+            $hasil[] = $a;
+        }
+    }
+
+    return view('artikel-tag', [
+        'tag' => $tagBersih,
+        'artikel' => $hasil,
+    ]);
+})->name('artikel.tag');
+
+// RSS 2.0 artikel terbit. Seluruh nilai di-escape helper e(); tanpa HTML mentah.
+// TODO-BACKEND: ambil dari DB (tabel artikel) dengan filter status terbit dan
+// urutan tanggal terbaru; saat ini dibaca dari CMS JSON.
+Route::get('/feed/artikel.xml', function () use ($artikelPublik) {
+    $item = '';
+
+    foreach (array_slice($artikelPublik(), 0, 20) as $a) {
+        $judul = (string) ($a['judul'] ?? '');
+        $tautan = route('berita.detail', Str::slug($judul));
+        $tanggal = (string) ($a['tanggal'] ?? '');
+        $waktu = strtotime($tanggal);
+
+        $item .= '    <item>'."\n"
+            .'      <title>'.e($judul).'</title>'."\n"
+            .'      <link>'.e($tautan).'</link>'."\n"
+            .'      <guid isPermaLink="true">'.e($tautan).'</guid>'."\n"
+            .'      <description>'.e(Str::limit((string) ($a['konten'] ?? ''), 300)).'</description>'."\n"
+            .'      <pubDate>'.e($waktu === false ? '' : date(DATE_RSS, $waktu)).'</pubDate>'."\n"
+            .'    </item>'."\n";
+    }
+
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n"
+        .'<rss version="2.0">'."\n"
+        .'  <channel>'."\n"
+        .'    <title>'.e('Kabar Kerja Sama - Portal Kerja Sama Komdigi').'</title>'."\n"
+        .'    <link>'.e(route('landing').'#berita').'</link>'."\n"
+        .'    <description>'.e('Berita dan artikel kerja sama BBLSDM Komdigi Medan').'</description>'."\n"
+        .'    <language>id</language>'."\n"
+        .$item
+        .'  </channel>'."\n"
+        .'</rss>'."\n";
+
+    return response($xml, 200, ['Content-Type' => 'application/rss+xml; charset=UTF-8']);
+})->name('artikel.feed');
 
 // Login mitra: tetap dapat diakses lewat URL langsung (/login). Tidak ada
 // tautan ke halaman ini dari homepage (lihat R1 pada laporan).

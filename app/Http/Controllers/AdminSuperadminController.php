@@ -6,6 +6,7 @@ use App\Http\Requests\SimpanPemetaanMouRequest;
 use App\Http\Requests\SimpanPengaturanMouRequest;
 use App\Http\Requests\SimpanTemplateBlokRequest;
 use App\Support\AdminAkses;
+use App\Support\ArtikelTaxonomy;
 use App\Support\BidangKerjasama;
 use App\Support\LandingCms;
 use App\Support\LogAktivitas;
@@ -424,6 +425,9 @@ class AdminSuperadminController extends Controller
             'konten' => $request->input('konten', ''),
             'tanggal' => now()->translatedFormat('d F Y'),
             'gambar' => $request->input('gambar', ''),
+            // Normalisasi server: klien tidak dipercaya untuk batas/format.
+            'keyword' => ArtikelTaxonomy::keyword($request->input('keyword')),
+            'tags' => ArtikelTaxonomy::tag($request->input('tags')),
         ];
         $cms->save('artikel', array_values($rows));
 
@@ -449,6 +453,8 @@ class AdminSuperadminController extends Controller
             if ((string) $r['id'] === (string) $id) {
                 $r['judul'] = $request->input('judul');
                 $r['konten'] = $request->input('konten', $r['konten'] ?? '');
+                $r['keyword'] = ArtikelTaxonomy::keyword($request->input('keyword'));
+                $r['tags'] = ArtikelTaxonomy::tag($request->input('tags'));
                 break;
             }
         }

@@ -1,0 +1,135 @@
+/*
+    Chip tag artikel dan tautan RSS.
+    Dimuat layout publik (user-public) dan halaman tag artikel.
+*/
+
+/* ---- Tautan RSS (sudut daftar artikel + footer) ------------------------ */
+.artikel-feed-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+
+.artikel-feed-link svg {
+  width: 14px;
+  height: 14px;
+}
+
+.artikel-feed-link:hover {
+  color: var(--brand-700);
+  text-decoration: underline;
+}
+
+.artikel-feed-link:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+/* Di kepala bagian berita: sejajar judul, tidak mendominasi. */
+.section-head .artikel-feed-link {
+  margin-top: 8px;
+}
+
+/* ---- Chip tag (halaman artikel + halaman tag) -------------------------- */
+.chip-list-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip-tautan,
+.chip-statis {
+  display: inline-block;
+  padding: 3px 10px;
+  font-size: var(--text-sm);
+  color: var(--text);
+  background-color: var(--surface-strong);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+.chip-tautan:hover {
+  background-color: var(--border);
+  color: var(--brand-900);
+}
+
+.chip-tautan:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 2px;
+}
+
+.berita-tags {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.berita-tags-title {
+  margin: 0 0 10px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ---- Halaman daftar artikel per tag ------------------------------------ */
+.artikel-tag-wrap {
+  padding-top: 28px;
+  padding-bottom: 56px;
+}
+
+.artikel-tag-head {
+  margin: 20px 0 28px;
+}
+
+.artikel-tag-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: var(--text-2xl);
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.artikel-tag-desc {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.news-card-judul {
+  margin: 0 0 6px;
+  font-size: var(--text-lg);
+  line-height: 1.3;
+}
+
+.news-card-judul a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.news-card-judul a:hover {
+  text-decoration: underline;
+}
+
+.artikel-tag-kosong {
+  padding: 24px 0;
+  color: var(--text-muted);
+}
+
+.artikel-tag-feed {
+  margin-top: 36px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}

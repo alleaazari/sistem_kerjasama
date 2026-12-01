@@ -377,6 +377,10 @@ window.LP_WIDGETS = @json($widgetData);
     <div class="section-head" data-reveal>
         <span class="section-kicker">Berita</span>
         <h2 class="section-title">Kabar Kerja Sama</h2>
+        <a href="{{ route('artikel.feed') }}" class="artikel-feed-link" title="Berlangganan RSS artikel">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.18 17.82a2.18 2.18 0 1 1-4.36 0 2.18 2.18 0 0 1 4.36 0zM1.82 8.36V12a10 10 0 0 1 10 10h3.64c0-7.54-6.1-13.64-13.64-13.64zM1.82 1.82V5.5c9.14 0 16.55 7.41 16.55 16.55h3.68C22.05 10.86 13.11 1.82 1.82 1.82z"/></svg>
+            <span>RSS</span>
+        </a>
     </div>
 
     <div class="grid3">
