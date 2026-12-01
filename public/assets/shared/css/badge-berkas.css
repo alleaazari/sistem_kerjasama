@@ -3,7 +3,8 @@
    Satu-satunya salinan gaya badge jenis berkas. Dipakai komponen
    resources/views/components/badge-berkas.blade.php di area admin & mitra.
    Warna TIDAK sendirian: teks kode selalu tampil (label dari config).
-   Kontras teks/latar >= 7:1 (AAA) untuk ketiga varian.
+   Kontras teks/latar >= 7:1 (AAA) untuk ketiga varian: biru 8.4, ungu 8.4,
+   hijau 7.4. Jangan turunkan ke token yang lebih terang tanpa hitung ulang.
    ========================================================================== */
 
 .badge-berkas {
@@ -36,11 +37,12 @@
   color: #4C2E92;
 }
 
-/* Hijau — IA. */
+/* Hijau - IA. Teks #0F5A38 (bukan success-700) agar rasio >= 7:1 terhadap
+   success-50; varian biru & ungu memakai token yang sudah >= 8:1. */
 .badge-berkas--hijau {
   background-color: var(--success-50);
   border-color: var(--success);
-  color: var(--success-700);
+  color: #0F5A38;
 }
 
 .badge-berkas-kosong {

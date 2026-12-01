@@ -13,7 +13,9 @@
 use App\Support\DrafMitra;
 use App\Support\JenisBerkas;
 use App\Support\MasaAktifMitra;
+use App\Support\Mou\StrukturTemplateMou;
 use App\Support\PengajuanMasuk;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\File;
 
 function sesiAdminBerkas(string $role = 'superadmin'): array
@@ -176,6 +178,114 @@ test('data lama tanpa jenis berkas tampil "-" tanpa error', function () {
         $response->assertOk();
         expect($response->getContent())->toContain('badge-berkas-kosong');
     });
+});
+
+test('badge jenis berkas ikut tampil di draf proposal, masa aktif, dan dashboard mitra', function () {
+    denganDataDemo([PengajuanMasuk::path(), DrafMitra::path(), MasaAktifMitra::path()], function () {
+        $pengajuan = PengajuanMasuk::all();
+        $pengajuan[0]['jenis_berkas'] = 'PKS';
+        $pengajuan[0]['status'] = 'Disetujui';
+        PengajuanMasuk::save($pengajuan);
+
+        foreach (['/superadmin/draf-proposal', '/superadmin/masa-aktif'] as $uri) {
+            $response = $this->withSession(sesiAdminBerkas())->get($uri);
+
+            $response->assertOk();
+            expect($response->getContent())->toContain('badge-berkas-kosong');
+        }
+
+        $dashboard = $this->withSession(['admin_auth' => ['name' => 'Uji', 'role' => 'admin_konten']])
+            ->get('/admin-konten/dashboard');
+
+        $dashboard->assertOk();
+        expect($dashboard->getContent())->toContain('badge-berkas--ungu');
+    });
+});
+
+test('badge selalu menampilkan teks, bukan hanya warna, dan aman dari XSS', function () {
+    foreach (JenisBerkas::daftar() as $kode => $item) {
+        $html = (string) Blade::render(
+            '<x-badge-berkas :kode="$kode" />',
+            ['kode' => $kode],
+        );
+
+        expect($html)->toContain('>'.$item['label'].'<')
+            ->and($html)->toContain('badge-berkas--'.$item['warna']);
+    }
+
+    foreach (['<script>alert(1)</script>', '" onmouseover="alert(1)', 'XYZ', null] as $jahat) {
+        $html = (string) Blade::render(
+            '<x-badge-berkas :kode="$kode" />',
+            ['kode' => $jahat],
+        );
+
+        expect($html)->not->toContain('<script')
+            ->and($html)->not->toContain('onmouseover=')
+            ->and($html)->toContain('badge-berkas-kosong');
+    }
+});
+
+test('varian warna badge memenuhi kontras AAA terhadap latarnya', function () {
+    $css = file_get_contents(public_path('assets/shared/css/badge-berkas.css'));
+    $tokens = file_get_contents(public_path('assets/shared/css/tokens.css'));
+
+    $token = static function (string $nama) use ($tokens): string {
+        preg_match('/--'.preg_quote($nama, '/').'\s*:\s*(#[0-9A-Fa-f]{6})/', $tokens, $m);
+
+        return $m[1] ?? '';
+    };
+
+    $luminansi = static function (string $hex): float {
+        $c = [];
+        foreach ([0, 2, 4] as $i) {
+            $v = hexdec(substr(ltrim($hex, '#'), $i, 2)) / 255;
+            $c[] = $v <= 0.03928 ? $v / 12.92 : (($v + 0.055) / 1.055) ** 2.4;
+        }
+
+        return 0.2126 * $c[0] + 0.7152 * $c[1] + 0.0722 * $c[2];
+    };
+
+    foreach (['biru', 'ungu', 'hijau'] as $warna) {
+        preg_match('/\.badge-berkas--'.$warna.'\s*\{([^}]*)\}/', $css, $blok);
+        $isi = $blok[1] ?? '';
+
+        preg_match('/(?<!-)color:\s*(?:var\(--([\w-]+)\)|(#[0-9A-Fa-f]{6}))/', $isi, $fg);
+        preg_match('/background-color:\s*(?:var\(--([\w-]+)\)|(#[0-9A-Fa-f]{6}))/', $isi, $bg);
+
+        $warna1 = ($fg[2] ?? '') !== '' ? $fg[2] : $token($fg[1] ?? '');
+        $warna2 = ($bg[2] ?? '') !== '' ? $bg[2] : $token($bg[1] ?? '');
+
+        $l1 = $luminansi($warna1);
+        $l2 = $luminansi($warna2);
+        $rasio = (max($l1, $l2) + 0.05) / (min($l1, $l2) + 0.05);
+
+        expect($rasio)->toBeGreaterThanOrEqual(7.0, "Kontras varian {$warna} = ".round($rasio, 2));
+    }
+});
+
+test('judul resmi di dalam dokumen template tidak berubah', function () {
+    $harapan = [
+        'kerangka_umum' => 'NOTA KESEPAKATAN',
+        'nota_kesepakatan_pemda' => 'NOTA KESEPAKATAN',
+        'nota_kesepakatan_pemda_pdp' => 'NOTA KESEPAKATAN',
+        'pks_beasiswa_talenta_digital' => 'PERJANJIAN KERJA SAMA',
+    ];
+
+    foreach ($harapan as $kode => $judul) {
+        $template = StrukturTemplateMou::untuk($kode);
+
+        expect($template)->not->toBeNull();
+
+        $sampul = '';
+        foreach ((array) ($template['blok'] ?? []) as $blok) {
+            if (($blok['tipe'] ?? '') === 'sampul') {
+                $sampul = (string) ($blok['isi'] ?? $blok['teks'] ?? '');
+                break;
+            }
+        }
+
+        expect(strtoupper(trim(explode("\n", $sampul)[0])))->toBe($judul);
+    }
 });
 
 // ------------------------------------------------- istilah tampilan "Berkas"
