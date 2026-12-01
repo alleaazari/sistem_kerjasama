@@ -1,5 +1,5 @@
 @extends('layouts.admin')
-@section('title', 'Template MoU')
+@section('title', 'Template Berkas')
 
 @php
     $statusLabel = fn (string $s): string => $s === 'final' ? 'Final' : 'Draf';
@@ -11,15 +11,15 @@
     {{-- Daftar template (blok) yang tersedia di storage/app/mou. --}}
     <div class="panel">
         <div class="panel-head">
-            <h2 class="panel-title">Daftar template MoU</h2>
+            <h2 class="panel-title">Daftar Template Berkas</h2>
             <p class="panel-sub">
-                Template berbasis blok. Generator MoU mitra memakai template sesuai bidang pengajuannya. Perubahan
+                Template berbasis blok. Generator Berkas mitra memakai template sesuai bidang pengajuannya. Perubahan
                 berlaku untuk draf berikutnya; draf mitra yang sudah disimpan tidak berubah.
             </p>
         </div>
         <div class="table-scroll">
             <table class="data-table">
-                <caption class="sr-only">Daftar template MoU</caption>
+                <caption class="sr-only">Daftar Template Berkas</caption>
                 <thead>
                     <tr>
                         <th>Nama / kode</th>

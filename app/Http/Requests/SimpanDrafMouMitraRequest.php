@@ -36,9 +36,9 @@ class SimpanDrafMouMitraRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'aksi.required' => 'Pilih tindakan untuk draf MoU.',
-            'aksi.in' => 'Tindakan draf MoU tidak dikenali.',
-            'bagian.required' => 'Isi draf MoU tidak boleh kosong.',
+            'aksi.required' => 'Pilih tindakan untuk draf berkas.',
+            'aksi.in' => 'Tindakan draf berkas tidak dikenali.',
+            'bagian.required' => 'Isi draf berkas tidak boleh kosong.',
             'bagian.max' => 'Terlalu banyak bagian yang dikirim.',
             'bagian.*.max' => 'Satu bagian melebihi batas '.number_format(DrafMouMitra::MAKS_BAGIAN, 0, ',', '.').' karakter.',
         ];

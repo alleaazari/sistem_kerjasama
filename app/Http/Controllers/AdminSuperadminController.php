@@ -325,6 +325,7 @@ class AdminSuperadminController extends Controller
             $mitraDiterima[] = [
                 'instansi' => $instansi,
                 'bidang' => BidangKerjasama::label($kodeBidang) ?: $kodeBidang,
+                'jenis_berkas' => (string) ($pengajuan['jenis_berkas'] ?? ''),
                 // Status pengajuan: seluruh baris di sini sudah disetujui.
                 'status' => (string) $pengajuan['status'],
                 // Kondisi masa aktif; hanya keadaan mendesak yang diberi warna.

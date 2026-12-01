@@ -56,7 +56,7 @@
                 </tr>
                 @forelse ($rows as $r)
                 <tr>
-                    <td><b class="cell-strong">{{ $r['instansi'] }}</b></td>
+                    <td><b class="cell-strong">{{ $r['instansi'] }}</b> <x-badge-berkas :kode="$r['jenis_berkas'] ?? null" /></td>
                     <td class="cell-muted">{{ $r['judul_ks'] }}</td>
                     <td class="cell-muted">{{ \Illuminate\Support\Carbon::parse($r['buatan_pada'])->translatedFormat('d M Y') }}</td>
                     <td>

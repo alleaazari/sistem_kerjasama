@@ -127,7 +127,7 @@ return [
 
         'template_mou' => [
             'route' => 'template_mou',
-            'label' => 'Template MoU',
+            'label' => 'Template Berkas',
             'section' => 'konten',
             'ikon' => 'artikel',
         ],
@@ -157,10 +157,10 @@ return [
         'inbox.reject' => 'Menolak pengajuan',
         'draf_proposal.unduh' => 'Mengunduh draf proposal',
         'masa_aktif.atur' => 'Mengubah masa aktif',
-        'template_mou.update' => 'Menyimpan template MoU',
-        'template_mou.reset' => 'Mengembalikan template MoU ke bawaan',
-        'template_mou.pengaturan' => 'Menyimpan pengaturan template MoU',
-        'template_mou.pemetaan' => 'Menyimpan pemetaan bidang template MoU',
+        'template_mou.update' => 'Menyimpan template Berkas',
+        'template_mou.reset' => 'Mengembalikan template Berkas ke bawaan',
+        'template_mou.pengaturan' => 'Menyimpan pengaturan template Berkas',
+        'template_mou.pemetaan' => 'Menyimpan pemetaan bidang template Berkas',
     ],
 
     /* Grup menu sidebar (urutan tampil). */

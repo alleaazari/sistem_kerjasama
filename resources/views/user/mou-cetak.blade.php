@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>{{ $dokumen['judul'] ?: 'Pratinjau MoU' }} - Cetak</title>
+    <title>{{ $dokumen['judul'] ?: 'Pratinjau Berkas' }} - Cetak</title>
     <x-asset path="assets/user/css/mou-dokumen.css" />
     <style>
         body { margin: 0; background: #f4f5f7; }

@@ -69,4 +69,36 @@ return [
             'aktif' => true,
         ],
     ],
+
+    /*
+    |----------------------------------------------------------------------
+    | Jenis berkas kerja sama — SATU sumber
+    |----------------------------------------------------------------------
+    | Dipakai form pengajuan, validasi server, badge tabel, dan halaman mitra.
+    | Tiap item:
+    |   kode             : disimpan di data & divalidasi server.
+    |   label            : teks badge (selalu tampil, tidak bergantung warna).
+    |   warna            : biru | ungu | hijau (kelas badge, lihat JenisBerkas).
+    |   deskripsi_singkat: satu baris penjelas pada kartu pilihan.
+    */
+    'jenis_berkas' => [
+        'MoU' => [
+            'kode' => 'MoU',
+            'label' => 'MoU',
+            'warna' => 'biru',
+            'deskripsi_singkat' => 'Nota Kesepahaman: kesepakatan umum kerja sama sebelum perjanjian rinci.',
+        ],
+        'PKS' => [
+            'kode' => 'PKS',
+            'label' => 'PKS',
+            'warna' => 'ungu',
+            'deskripsi_singkat' => 'Perjanjian Kerja Sama: rincian kegiatan, kewajiban, dan jangka waktu.',
+        ],
+        'IA' => [
+            'kode' => 'IA',
+            'label' => 'IA',
+            'warna' => 'hijau',
+            'deskripsi_singkat' => 'Implementation Arrangement: petunjuk teknis pelaksanaan kerja sama.',
+        ],
+    ],
 ];

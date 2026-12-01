@@ -215,11 +215,11 @@ test('template draf tidak bisa dipakai mitra untuk generate', function () {
 // HTTP: halaman & kepemilikan
 // ---------------------------------------------------------------------
 
-test('halaman Buat MoU memilih template sesuai bidang pengajuan', function () {
+test('halaman Buat Berkas memilih template sesuai bidang pengajuan', function () {
     $this->withSession(sesiGenMou())
         ->get('/mitra/mou/buat')
         ->assertOk()
-        ->assertSee('Buat MoU Bidang GTA')
+        ->assertSee('Buat Berkas Bidang GTA')
         ->assertSee('Nota Kesepakatan dengan Pemerintah Daerah');
 });
 

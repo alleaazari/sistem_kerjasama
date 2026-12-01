@@ -2,11 +2,11 @@
 @push('styles')
     <x-asset path="assets/user/css/mou-dokumen.css" />
 @endpush
-@section('title', 'Draf MoU')
+@section('title', 'Draf Berkas')
 
 @section('content')
     <div>
-        <a href="{{ route('mitra.mou') }}" class="reader-back">&larr; Daftar MoU</a>
+        <a href="{{ route('mitra.mou') }}" class="reader-back">&larr; Daftar Berkas</a>
     </div>
 
     @php
@@ -26,7 +26,7 @@
     @endphp
 
     <section class="mitra-card" aria-labelledby="judul-draf">
-        <h2 class="mitra-card-title" id="judul-draf">{{ $draf['judul'] ?: 'Draf MoU' }}</h2>
+        <h2 class="mitra-card-title" id="judul-draf">{{ $draf['judul'] ?: 'Draf Berkas' }}</h2>
         <p class="draf-mou-bidang">
             Bidang: <strong>{{ $draf['kode_bidang'] ?? '-' }}</strong> &middot;
             Status: <strong>{{ $draf['status'] === 'terkirim' ? 'Terkirim' : 'Draf' }}</strong> &middot;

@@ -70,7 +70,7 @@
         <div class="status-panel-top">
             <div>
                 <p class="status-eyebrow" id="judul-status">Status Kemitraan Komdigi</p>
-                <h2 class="status-instansi">{{ $mitra['instansi'] }}</h2>
+                <h2 class="status-instansi">{{ $mitra['instansi'] }} <x-badge-berkas :kode="$jenisBerkas ?? null" /></h2>
                 <p class="status-bidang">
                     <span class="status-bidang-kode">Bidang: {{ $bidang['kode'] !== '' ? $bidang['kode'] : '-' }}</span>
                     <span class="status-bidang-label">{{ $bidang['label'] !== '' ? $bidang['label'] : '-' }}</span>

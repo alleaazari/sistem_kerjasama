@@ -57,7 +57,7 @@
             <tbody>
                 @forelse ($pengajuan as $row)
                 <tr id="row-inbox-{{ $row['id'] }}">
-                    <td><b class="cell-strong">{{ $row['instansi'] }}</b></td>
+                    <td><b class="cell-strong">{{ $row['instansi'] }}</b> <x-badge-berkas :kode="$row['jenis_berkas'] ?? null" /></td>
                     <td class="cell-muted">{{ $row['organisasi'] }}</td>
                     <td class="cell-muted">{{ $row['pic'] }}</td>
                     <td class="cell-muted">

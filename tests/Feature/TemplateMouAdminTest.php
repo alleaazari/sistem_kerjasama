@@ -81,7 +81,7 @@ test('superadmin dapat membuka editor template blok per template', function () {
     $this->withSession(sesiEditorMou())
         ->get(route('superadmin.template_mou'))
         ->assertOk()
-        ->assertSee('Template MoU')
+        ->assertSee('Template Berkas')
         ->assertSee('Nota Kesepakatan dengan Pemerintah Daerah')
         ->assertSee('Kembalikan ke bawaan')
         ->assertSee('Pemetaan bidang ke template')
@@ -129,7 +129,7 @@ test('superadmin menyimpan blok template dan versi dicatat di log', function () 
     $this->withSession(sesiEditorMou())
         ->get(route('superadmin.template_mou', ['kode' => 'nota_kesepakatan_pemda']))
         ->assertOk()
-        ->assertSee('Menyimpan template MoU');
+        ->assertSee('Menyimpan template Berkas');
 });
 
 // ---------------------------------------------------------------------

@@ -368,7 +368,7 @@ test('HTML admin konten tidak memuat tautan terlarang', function (string $nama) 
         'Inbox Pengajuan',
         'Draf Proposal AI',
         'Masa Aktif Mitra',
-        'Template MoU',
+        'Template Berkas',
         'Aktivitas Admin Kerjasama',
         'Kelola Pengguna',
     ] as $terlarang) {

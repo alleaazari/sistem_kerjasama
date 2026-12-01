@@ -1,5 +1,5 @@
 @extends('layouts.user')
-@section('title', 'Detail MoU')
+@section('title', 'Detail Berkas')
 
 @php
     $keterangan = (string) ($mou['keterangan'] ?? '');
@@ -12,7 +12,7 @@
 
 @section('content')
     <div>
-        <a href="{{ route('mitra.mou') }}" class="reader-back" data-anim="naik" data-kelompok="mou">&larr; Daftar MoU</a>
+        <a href="{{ route('mitra.mou') }}" class="reader-back" data-anim="naik" data-kelompok="mou">&larr; Daftar Berkas</a>
     </div>
 
     <article class="reader" data-anim="naik" data-kelompok="mou" aria-labelledby="judul-mou">
@@ -28,7 +28,7 @@
             @endif
         </header>
 
-        <h3 class="reader-title">Isi MoU</h3>
+        <h3 class="reader-title">Isi Dokumen</h3>
 
         @if ($isi)
             {{-- Isi berbentuk bagian (judul + paragraf), dieksekusi sebagai teks biasa. --}}
@@ -43,7 +43,7 @@
         @elseif ($ekstensi === 'pdf')
             <p class="reader-catatan">Dokumen PDF ditampilkan langsung di bawah ini. Bila peramban Anda tidak mendukung pratinjau PDF, gunakan tautan unduh.</p>
             <iframe class="pdf-frame" src="{{ route('mitra.mou.berkas', $mou['id']) }}"
-                    title="Pratinjau dokumen MoU: {{ $mou['judul'] }}" loading="lazy"></iframe>
+                    title="Pratinjau dokumen berkas: {{ $mou['judul'] }}" loading="lazy"></iframe>
             <div class="form-actions">
                 @if ($bolehUnduh)
                     <a href="{{ route('mitra.mou.unduh', $mou['id']) }}" class="mitra-btn mitra-btn-primary">Unduh Dokumen</a>
@@ -55,11 +55,11 @@
                 @if ($bolehUnduh)
                     <a href="{{ route('mitra.mou.unduh', $mou['id']) }}" class="mitra-btn mitra-btn-primary">Unduh Dokumen</a>
                 @else
-                    <span class="field-help">Unduhan aktif setelah MoU disetujui admin.</span>
+                    <span class="field-help">Unduhan aktif setelah berkas disetujui admin.</span>
                 @endif
             </div>
         @else
-            <p class="reader-catatan">Isi dokumen belum tersedia. Berkas MoU akan tampil setelah diunggah dan disetujui admin.</p>
+            <p class="reader-catatan">Isi dokumen belum tersedia. Berkas kerja sama akan tampil setelah diunggah dan disetujui admin.</p>
             @if ($bolehUnduh)
                 <div class="form-actions">
                     <a href="{{ route('mitra.mou.unduh', $mou['id']) }}" class="mitra-btn mitra-btn-primary">Unduh Dokumen</a>

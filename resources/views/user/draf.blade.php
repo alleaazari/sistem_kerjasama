@@ -6,7 +6,7 @@
     <h2>Generator Draf Proposal Kerjasama Komdigi Berbasis AI</h2>
     <div class="in">
         <p style="color:var(--text-muted);margin-bottom:16px;">
-            Sistem Kecerdasan Buatan (AI) Komdigi akan secara otomatis menyusun Draf Nota Kesepahaman (MoU) dan Proposal Kerjasama sesuai standar regulasi Kementerian Komunikasi dan Digital RI.
+            Sistem Kecerdasan Buatan (AI) Komdigi akan secara otomatis menyusun Draf Nota Kesepahaman dan Proposal Kerjasama sesuai standar regulasi Kementerian Komunikasi dan Digital RI.
         </p>
 
         <!-- WIZARD FORM INPUT AI -->
@@ -115,7 +115,7 @@
 
         setTimeout(function () {
             progressFill.style.width = '70%';
-            stepTitle.textContent = 'Step 2/3: Menyusun Draft Pasal MoU & Legalitas...';
+            stepTitle.textContent = 'Step 2/3: Menyusun Draft Pasal Berkas & Legalitas...';
             stepDesc.textContent = 'Merumuskan ruang lingkup kerja sama, hak, dan kewajiban para pihak...';
         }, 1000);
 

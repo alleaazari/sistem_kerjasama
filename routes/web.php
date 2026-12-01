@@ -55,6 +55,8 @@ Route::post('/pengajuan', function (StorePengajuanRequest $request) {
         'metode_pelatihan' => $request->input('metode_pelatihan'),
         'pembiayaan' => $request->input('pembiayaan'),
         'bidang' => $request->input('bidang'),
+        // TODO-BACKEND: kolom DB `jenis_berkas` (enum MoU/PKS/IA) pada tabel pengajuan.
+        'jenis_berkas' => $request->input('jenis_berkas'),
         'jenis_instansi' => $request->input('jenis_instansi'),
         'kota' => $request->input('kota'),
         'provinsi' => $request->input('provinsi'),

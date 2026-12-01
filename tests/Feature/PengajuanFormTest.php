@@ -23,6 +23,7 @@ function payloadPengajuan(): array
         'email' => 'budi@gmail.com',
         'telp' => '0812000000',
         'bidang' => 'VSGA',
+        'jenis_berkas' => 'PKS',
         'metode_pelatihan' => 'hybrid',
         'pembiayaan' => 'cost_sharing',
     ];
@@ -51,7 +52,7 @@ test('penanda langkah berubah jadi centang hanya bila bagiannya lengkap', functi
     expect($body)->toContain('PJN_STEP_RULES')
         ->and($body)->toContain("fields: ['pddikti-input', 'jenis_instansi', 'organisasi', 'kota', 'provinsi', 'alamat']")
         ->and($body)->toContain("fields: ['pic', 'email', 'telp']")
-        ->and($body)->toContain("'.pjn-bidang-group', '.pjn-pembiayaan-group'");
+        ->and($body)->toContain("'.pjn-bidang-group', '.pjn-jenisberkas-group', '.pjn-pembiayaan-group'");
 
     // Centang hanya gaya visual untuk .done; tidak ada centang permanen di markup awal.
     expect($body)->toContain('.pjn-step.done .pjn-step-num::after');
@@ -92,6 +93,7 @@ test('pengajuan menyimpan field baru beserta bidang dan pembiayaan', function ()
         ->and($data['metode_pelatihan'])->toBe('hybrid')
         ->and($data['pembiayaan'])->toBe('cost_sharing')
         ->and($data['bidang'])->toBe('VSGA')
+        ->and($data['jenis_berkas'])->toBe('PKS')
         ->and($data['status'])->toBe('Menunggu');
 
     File::deleteDirectory($temp);

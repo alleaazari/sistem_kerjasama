@@ -135,7 +135,7 @@ test('R3 area mitra menampilkan tepat tiga item sidebar', function () {
     expect(substr_count($html, 'class="mitra-nav-item"'))->toBe(3);
     expect($html)->toContain('Status dan Masa Aktif');
     expect($html)->toContain('Profil Instansi');
-    expect($html)->toContain('MoU');
+    expect($html)->toContain('Berkas');
     expect($html)->toContain('aria-current="page"');
 
     // Tautan fitur lama tidak lagi muncul di menu.
@@ -203,11 +203,11 @@ test('D unggah foto menolak berkas non-gambar', function () {
 });
 
 // ---------------------------------------------------------------- E --------
-test('E detail MoU menampilkan bagian Isi MoU', function () {
+test('E detail berkas menampilkan bagian Isi Dokumen', function () {
     $response = $this->withSession(['mitra_data' => ['username' => 'user1']])->get(route('mitra.mou'));
     $response->assertOk();
 
-    // Ambil MoU pertama milik mitra ini dari session demo.
+    // Ambil berkas pertama milik mitra ini dari session demo.
     $daftar = session('mitra_mou');
     expect($daftar)->toBeArray()->not->toBeEmpty();
 
@@ -215,9 +215,9 @@ test('E detail MoU menampilkan bagian Isi MoU', function () {
         ->get(route('mitra.mou.detail', $daftar[0]['id']));
 
     $detail->assertOk();
-    $detail->assertSee('Isi MoU');
+    $detail->assertSee('Isi Dokumen');
     $detail->assertSee('Pasal 1');
-    $detail->assertSee('Daftar MoU');
+    $detail->assertSee('Daftar Berkas');
 });
 
 test('E MoU milik mitra lain tidak dapat dilihat maupun diunduh', function () {

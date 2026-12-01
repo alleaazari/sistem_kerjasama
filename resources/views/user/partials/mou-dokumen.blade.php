@@ -1,12 +1,12 @@
 {{--
-    Partial dokumen MoU resmi.
+    Partial dokumen kerja sama resmi.
     Variabel: $dokumen (kode, nama, status, judul, blok).
 
     Semua teks dirender dengan {{ }} (ter-escape otomatis). Tidak ada {!! !!}
     dan tidak ada innerHTML: isi dokumen selalu berasal dari data tervalidasi
     server + template, bukan HTML mentah.
 --}}
-<article class="mou-dokumen" aria-label="Pratinjau dokumen MoU">
+<article class="mou-dokumen" aria-label="Pratinjau dokumen kerja sama">
     @foreach ($dokumen['blok'] as $blok)
         @php $tipe = $blok['tipe'] ?? ''; @endphp
 

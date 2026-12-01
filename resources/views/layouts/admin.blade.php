@@ -15,6 +15,7 @@
     <x-asset path="assets/admin/css/style.css" />
     <x-asset path="assets/shared/css/components.css" />
     <x-asset path="assets/admin/css/panel.css" />
+    <x-asset path="assets/shared/css/badge-berkas.css" />
     <x-asset path="assets/shared/css/footer.css" />
 </head>
 <body class="admin-app-body">

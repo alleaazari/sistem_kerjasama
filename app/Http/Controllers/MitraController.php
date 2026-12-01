@@ -99,6 +99,7 @@ class MitraController extends Controller
         return view('user.status', [
             'mitra' => $mitra,
             'bidang' => $this->bidang($mitra),
+            'jenisBerkas' => $this->jenisBerkas($mitra),
             'status' => $status,
             'perpanjangan' => $perpanjangan,
             'pratinjau' => $pratinjau,
@@ -249,7 +250,22 @@ class MitraController extends Controller
         return view('user.mou', [
             'mitra' => $mitra,
             'daftar' => $this->daftarMou($request),
+            'jenisBerkas' => $this->jenisBerkas($mitra),
         ]);
+    }
+
+    /**
+     * Jenis berkas (MoU/PKS/IA) yang tercatat pada pengajuan mitra ini.
+     * Null bila data lama belum memilikinya; view menampilkan "-".
+     *
+     * @param  array<string, mixed>  $mitra
+     */
+    private function jenisBerkas(array $mitra): ?string
+    {
+        $pengajuan = PengajuanMasuk::untukEmail((string) ($mitra['email'] ?? ''));
+        $kode = $pengajuan['jenis_berkas'] ?? null;
+
+        return is_string($kode) && $kode !== '' ? $kode : null;
     }
 
     /**
@@ -292,10 +308,10 @@ class MitraController extends Controller
             'aksi' => 'required|in:simpan,kirim',
             'isi' => 'required|string|max:'.TemplateMou::MAKS_ISI,
         ], [
-            'aksi.required' => 'Pilih tindakan untuk draf MoU.',
-            'aksi.in' => 'Tindakan draf MoU tidak dikenali.',
-            'isi.required' => 'Isi draf MoU wajib diisi.',
-            'isi.max' => 'Isi draf MoU maksimal '.TemplateMou::MAKS_ISI.' karakter.',
+            'aksi.required' => 'Pilih tindakan untuk draf berkas.',
+            'aksi.in' => 'Tindakan draf berkas tidak dikenali.',
+            'isi.required' => 'Isi draf berkas wajib diisi.',
+            'isi.max' => 'Isi draf berkas maksimal '.TemplateMou::MAKS_ISI.' karakter.',
         ]);
 
         $mitra = $this->mitra($request);
@@ -305,7 +321,7 @@ class MitraController extends Controller
         if ($template === null) {
             return back()
                 ->withInput()
-                ->withErrors(['isi' => 'Template MoU untuk bidang kerja sama Anda belum tersedia. Hubungi admin kerja sama.']);
+                ->withErrors(['isi' => 'Template berkas untuk bidang kerja sama Anda belum tersedia. Hubungi admin kerja sama.']);
         }
 
         $teks = TemplateMou::bersihkanDraf((string) $validated['isi']);
@@ -313,7 +329,7 @@ class MitraController extends Controller
         if ($teks === '') {
             return back()
                 ->withInput()
-                ->withErrors(['isi' => 'Isi draf MoU tidak boleh kosong.']);
+                ->withErrors(['isi' => 'Isi draf berkas tidak boleh kosong.']);
         }
 
         if ($validated['aksi'] === 'simpan') {
@@ -321,7 +337,7 @@ class MitraController extends Controller
 
             return redirect()
                 ->route('mitra.mou.draf')
-                ->with('ok', 'Draf MoU disimpan. Anda dapat menyuntingnya lagi sebelum dikirim.');
+                ->with('ok', 'Draf berkas disimpan. Anda dapat menyuntingnya lagi sebelum dikirim.');
         }
 
         $id = (string) Str::uuid();
@@ -331,8 +347,8 @@ class MitraController extends Controller
             'id' => $id,
             'pemilik' => $mitra['username'],
             'judul' => $template['judul'],
-            'nomor' => 'Draf MoU '.$bidang['kode'],
-            'keterangan' => 'Draf MoU dari template bidang '.$bidang['kode'].', menunggu peninjauan admin.',
+            'nomor' => 'Draf Berkas '.$bidang['kode'],
+            'keterangan' => 'Draf berkas dari template bidang '.$bidang['kode'].', menunggu peninjauan admin.',
             'status' => 'Menunggu Peninjauan',
             'tanggal' => CarbonImmutable::now(config('app.timezone', 'UTC'))->toDateString(),
             'nama_asli' => null,
@@ -341,7 +357,7 @@ class MitraController extends Controller
             'mime' => null,
             'bidang' => $bidang['kode'],
             'isi' => [
-                ['judul' => 'Isi Draf MoU', 'paragraf' => TemplateMou::paragraf($teks)],
+                ['judul' => 'Isi Draf Berkas', 'paragraf' => TemplateMou::paragraf($teks)],
             ],
         ]);
 
@@ -350,10 +366,10 @@ class MitraController extends Controller
 
         return redirect()
             ->route('mitra.mou.detail', $id)
-            ->with('ok', 'Draf MoU berhasil dikirim dan menunggu peninjauan admin.');
+            ->with('ok', 'Draf berkas berhasil dikirim dan menunggu peninjauan admin.');
     }
 
-    /** Simpan berkas MoU di disk privat + metadata di session (demo). */
+    /** Simpan berkas kerja sama di disk privat + metadata di session (demo). */
     public function kirimMou(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -361,9 +377,9 @@ class MitraController extends Controller
             'keterangan' => 'nullable|string|max:1000',
             'berkas' => 'required|file|mimes:pdf,docx|max:5120',
         ], [
-            'judul.required' => 'Judul atau nomor MoU wajib diisi.',
+            'judul.required' => 'Judul atau nomor berkas wajib diisi.',
             'judul.max' => 'Judul maksimal 255 karakter.',
-            'berkas.required' => 'Berkas MoU wajib diunggah.',
+            'berkas.required' => 'Berkas kerja sama wajib diunggah.',
             'berkas.mimes' => 'Berkas harus berformat PDF atau DOCX.',
             'berkas.max' => 'Ukuran berkas maksimal 5 MB.',
             'berkas.uploaded' => 'Berkas gagal diunggah. Pastikan ukurannya tidak melebihi 5 MB.',
@@ -411,7 +427,7 @@ class MitraController extends Controller
 
         return redirect()
             ->route('mitra.mou')
-            ->with('ok', 'MoU "'.$validated['judul'].'" berhasil dikirim dan menunggu peninjauan admin.');
+            ->with('ok', 'Berkas "'.$validated['judul'].'" berhasil dikirim dan menunggu peninjauan admin.');
     }
 
     // =====================================================================
@@ -436,7 +452,7 @@ class MitraController extends Controller
         $template = StrukturTemplateMou::untukBidang($bidang['kode']);
 
         if ($template === null) {
-            return ['bidang' => $bidang, 'template' => null, 'pesan' => 'Template MoU untuk bidang ini belum tersedia.'];
+            return ['bidang' => $bidang, 'template' => null, 'pesan' => 'Template berkas untuk bidang ini belum tersedia.'];
         }
 
         if (! StrukturTemplateMou::dapatDipakaiMitra($template)) {
@@ -602,7 +618,7 @@ class MitraController extends Controller
 
         return redirect()
             ->route('mitra.mou.buat.lihat', $draf['id'])
-            ->with('ok', 'Draf MoU disimpan. Anda dapat menyunting tiap bagian sebelum mengirim ke admin.');
+            ->with('ok', 'Draf berkas disimpan. Anda dapat menyunting tiap bagian sebelum mengirim ke admin.');
     }
 
     /** Halaman sunting + pratinjau satu draf milik mitra. */
@@ -656,12 +672,12 @@ class MitraController extends Controller
         if ($status === DrafMouMitra::STATUS_TERKIRIM) {
             return redirect()
                 ->route('mitra.mou')
-                ->with('ok', 'Draf MoU berhasil dikirim dan menunggu peninjauan admin.');
+                ->with('ok', 'Draf berkas berhasil dikirim dan menunggu peninjauan admin.');
         }
 
         return redirect()
             ->route('mitra.mou.buat.lihat', $id)
-            ->with('ok', 'Draf MoU disimpan.');
+            ->with('ok', 'Draf berkas disimpan.');
     }
 
     /** Pratinjau dokumen (halaman cetak) satu draf milik mitra. */

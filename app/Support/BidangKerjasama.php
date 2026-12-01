@@ -103,6 +103,8 @@ final class BidangKerjasama
      */
     public static function pemetaanTemplate(): array
     {
+        // KONFIRMASI DOSEN: pemetaan bidang -> template generator belum final;
+        // jangan ubah sebelum keputusan dosen diterima.
         $hasil = [];
 
         foreach (self::daftar() as $kode => $item) {

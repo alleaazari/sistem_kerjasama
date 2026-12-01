@@ -14,6 +14,7 @@
     <x-asset path="assets/shared/css/base.css" />
     <x-asset path="assets/shared/css/footer.css" />
     <x-asset path="assets/user/css/mitra.css" />
+    <x-asset path="assets/shared/css/badge-berkas.css" />
     @stack('styles')
 </head>
 @php
@@ -50,7 +51,7 @@
             <a href="{{ route('mitra.profile') }}" class="mitra-nav-item"
                @if (request()->routeIs('mitra.profile')) aria-current="page" @endif>Profil Instansi</a>
             <a href="{{ route('mitra.mou') }}" class="mitra-nav-item"
-               @if (request()->routeIs('mitra.mou') || request()->routeIs('mitra.mou.*')) aria-current="page" @endif>MoU</a>
+               @if (request()->routeIs('mitra.mou') || request()->routeIs('mitra.mou.*')) aria-current="page" @endif>Berkas</a>
         </nav>
 
         <div class="mitra-sidebar-foot">

@@ -141,7 +141,7 @@
         ['Kunjungan Kerja & Audiensi Mitra', 'https://images.unsplash.com/photo-1511632765486-a01980e01a18?q=80&w=1200&auto=format&fit=crop'],
         ['Pelatihan Digital Talent Scholarship', 'https://images.unsplash.com/photo-1524178232363-1fb2b075b655?q=80&w=1200&auto=format&fit=crop'],
         ['Fasilitasi Sertifikasi Uji Kompetensi', 'https://images.unsplash.com/photo-1552664730-d307ca884978?q=80&w=1200&auto=format&fit=crop'],
-        ['Penyerahan Sertifikat MoU Mitra', 'https://images.unsplash.com/photo-1557804506-669a67965ba0?q=80&w=1200&auto=format&fit=crop'],
+        ['Penyerahan Sertifikat Kerja Sama Mitra', 'https://images.unsplash.com/photo-1557804506-669a67965ba0?q=80&w=1200&auto=format&fit=crop'],
         ['Workshop Cybersecurity & Cloud', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?q=80&w=1200&auto=format&fit=crop'],
     ];
 

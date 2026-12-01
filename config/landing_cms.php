@@ -71,7 +71,7 @@ return [
         ],
         [
             'id' => 5,
-            'judul' => 'Penyerahan Sertifikat MoU Mitra',
+            'judul' => 'Penyerahan Sertifikat Kerja Sama Mitra',
             'tanggal' => '18 September 2026',
             'konten' => '',
             'gambar' => 'https://images.unsplash.com/photo-1557804506-669a67965ba0?q=80&w=1200&auto=format&fit=crop',

@@ -71,7 +71,7 @@
                     };
                 @endphp
                 <tr>
-                    <td><b class="cell-strong">{{ $r['instansi'] }}</b></td>
+                    <td><b class="cell-strong">{{ $r['instansi'] }}</b> <x-badge-berkas :kode="$r['jenis_berkas'] ?? null" /></td>
                     <td class="cell-muted">
                         @if ($r['status']['mulai'] && $r['status']['selesai'])
                             {{ $r['status']['mulai']->translatedFormat('d M Y') }}
