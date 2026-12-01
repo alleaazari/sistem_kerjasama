@@ -100,7 +100,8 @@
     ];
 
     // Artikel dari CMS persisten, atau default (format: array asosiatif [id,judul,tanggal,konten,gambar])
-    $artikelCms = $cmsAll['artikel'];
+    // Aturan "terbit" dipusatkan di ArtikelPublik agar draf tidak bocor ke landing.
+    $artikelCms = \App\Support\ArtikelPublik::semua();
     $artikel = !empty($artikelCms) ? array_map(function ($a) {
         return [
             $a['judul'] ?? '',

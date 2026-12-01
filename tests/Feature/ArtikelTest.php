@@ -281,6 +281,40 @@ test('feed maksimal dua puluh item dan hanya artikel yang ada di daftar publik',
     });
 });
 
+test('artikel bertanda draf tidak pernah muncul di feed, landing, tag, maupun detail', function () {
+    denganDataArtikel([app(LandingCms::class)->path()], function () {
+        app(LandingCms::class)->save('artikel', [
+            [
+                'id' => 901, 'judul' => 'Artikel Terbit', 'tanggal' => '1 Januari 2026',
+                'konten' => 'Isi terbit.', 'gambar' => '', 'tags' => ['Komdigi'], 'status' => 'terbit',
+            ],
+            [
+                'id' => 902, 'judul' => 'Artikel Draf Rahasia', 'tanggal' => '1 Januari 2026',
+                'konten' => 'Isi draf.', 'gambar' => '', 'tags' => ['Komdigi'], 'status' => 'draf',
+            ],
+            [
+                'id' => 903, 'judul' => 'Artikel Tidak Diterbitkan', 'tanggal' => '1 Januari 2026',
+                'konten' => 'Isi.', 'gambar' => '', 'tags' => ['Komdigi'], 'published' => false,
+            ],
+        ]);
+
+        $feed = $this->get(route('artikel.feed'))->assertOk()->getContent();
+        $landing = $this->get(route('landing'))->assertOk()->getContent();
+        $tag = $this->get(route('artikel.tag', 'Komdigi'))->assertOk()->getContent();
+
+        foreach ([$feed, $landing, $tag] as $html) {
+            expect($html)->toContain('Artikel Terbit')
+                ->and($html)->not->toContain('Artikel Draf Rahasia')
+                ->and($html)->not->toContain('Artikel Tidak Diterbitkan');
+        }
+
+        // Detail artikel draf juga tidak boleh terbuka.
+        $this->get(route('berita.detail', 'artikel-draf-rahasia'))->assertNotFound();
+
+        app(LandingCms::class)->reset('artikel');
+    });
+});
+
 // ------------------------------------------------------------ RBAC
 
 test('admin_kerjasama dan tamu tidak boleh membuka atau menyimpan artikel', function () {

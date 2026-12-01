@@ -44,7 +44,7 @@
                  sebagai tags[] berisi "Komdigi, Pelatihan". --}}
             <div class="chip-input" data-chip-input>
                 <ul class="chip-list" data-chip-list role="list" aria-label="Tag terpilih"></ul>
-                <input type="text" class="chip-field" data-chip-field maxlength="60"
+                <input type="text" class="chip-field" data-chip-field name="tags[]" maxlength="60"
                        aria-describedby="hint-tambah-tag"
                        placeholder="Ketik tag lalu Enter atau koma">
                 <ul class="sr-only" data-chip-hidden></ul>
@@ -125,7 +125,7 @@
                 <label for="edit-tag">Hashtag / Tag</label>
                 <div class="chip-input" data-chip-input>
                     <ul class="chip-list" data-chip-list role="list" aria-label="Tag terpilih"></ul>
-                    <input type="text" class="chip-field" data-chip-field maxlength="60"
+                    <input type="text" class="chip-field" data-chip-field name="tags[]" maxlength="60"
                            aria-describedby="hint-edit-tag"
                            placeholder="Ketik tag lalu Enter atau koma">
                     <ul class="sr-only" data-chip-hidden></ul>
@@ -297,10 +297,9 @@ function komitChip(wadah, awalan) {
         var awalan = wadah.closest('form') && wadah.closest('form').id === 'form-edit' ? 'edit' : 'tambah';
         if (!field) return;
 
-        // Tanpa JS wadah ini berisi input teks biasa; begitu skrip aktif,
-        // input itu dinamai tags[] agar terkirim bila pengguna tidak menambah
-        // chip (perilaku setara fallback).
-        field.setAttribute('name', 'tags[]');
+        // Input teks sudah bernama tags[] dari markup server, jadi tanpa JS
+        // teks berkoma tetap terkirim dan dipecah di server. Skrip hanya
+        // menambah chip; teks yang belum di-Enter pun tetap ikut terkirim.
 
         field.addEventListener('keydown', function (e) {
             if (e.key === 'Enter' || e.key === ',') {

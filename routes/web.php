@@ -2,8 +2,8 @@
 
 use App\Http\Controllers\MitraController;
 use App\Http\Requests\StorePengajuanRequest;
+use App\Support\ArtikelPublik;
 use App\Support\ArtikelTaxonomy;
-use App\Support\LandingCms;
 use App\Support\UnitKerja;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -76,21 +76,7 @@ Route::post('/pengajuan', function (StorePengajuanRequest $request) {
 
 // Halaman detail artikel (publik)
 Route::get('/berita/{slug}', function (string $slug) {
-    $cmsAll = app(LandingCms::class)->all();
-    $artikelCms = $cmsAll['artikel'] ?? [];
-
-    if (empty($artikelCms)) {
-        // fallback default
-        $artikelCms = config('landing_cms.artikel', []);
-    }
-
-    $ditemukan = null;
-    foreach ($artikelCms as $a) {
-        if (Str::slug($a['judul'] ?? '') === $slug) {
-            $ditemukan = $a;
-            break;
-        }
-    }
+    $ditemukan = ArtikelPublik::cariSlug($slug);
 
     abort_unless($ditemukan !== null, 404);
 
@@ -100,7 +86,7 @@ Route::get('/berita/{slug}', function (string $slug) {
         'judul' => $a['judul'] ?? '',
         'tanggal' => $a['tanggal'] ?? '',
         'gambar' => $a['gambar'] ?? '',
-    ], $artikelCms);
+    ], ArtikelPublik::semua());
 
     return view('berita-detail', [
         'artikel' => $ditemukan,
@@ -108,26 +94,15 @@ Route::get('/berita/{slug}', function (string $slug) {
     ]);
 })->name('berita.detail');
 
-/** Semua artikel publik, urut sesuai CMS. Satu sumber untuk detail/tag/feed. */
-$artikelPublik = static function (): array {
-    $daftar = app(LandingCms::class)->all()['artikel'] ?? [];
-
-    if (empty($daftar)) {
-        $daftar = config('landing_cms.artikel', []);
-    }
-
-    return array_values(array_filter((array) $daftar, 'is_array'));
-};
-
 // Daftar artikel terfilter tag. Nilai tag divalidasi lewat normalizer yang
 // sama dengan form admin, jadi token aneh/injeksi hanya menghasilkan daftar
 // kosong — tidak pernah masuk kueri atau HTML mentah.
-Route::get('/artikel/tag/{tag}', function (string $tag) use ($artikelPublik) {
+Route::get('/artikel/tag/{tag}', function (string $tag) {
     $tagBersih = ArtikelTaxonomy::tag($tag)[0] ?? '';
     abort_if($tagBersih === '', 404);
 
     $hasil = [];
-    foreach ($artikelPublik() as $a) {
+    foreach (ArtikelPublik::semua() as $a) {
         if (ArtikelTaxonomy::memuatTag($a['tags'] ?? [], $tagBersih)) {
             $hasil[] = $a;
         }
@@ -142,21 +117,26 @@ Route::get('/artikel/tag/{tag}', function (string $tag) use ($artikelPublik) {
 // RSS 2.0 artikel terbit. Seluruh nilai di-escape helper e(); tanpa HTML mentah.
 // TODO-BACKEND: ambil dari DB (tabel artikel) dengan filter status terbit dan
 // urutan tanggal terbaru; saat ini dibaca dari CMS JSON.
-Route::get('/feed/artikel.xml', function () use ($artikelPublik) {
+Route::get('/feed/artikel.xml', function () {
     $item = '';
 
-    foreach (array_slice($artikelPublik(), 0, 20) as $a) {
+    foreach (array_slice(ArtikelPublik::semua(), 0, 20) as $a) {
         $judul = (string) ($a['judul'] ?? '');
         $tautan = route('berita.detail', Str::slug($judul));
         $tanggal = (string) ($a['tanggal'] ?? '');
         $waktu = strtotime($tanggal);
+
+        // pubDate opsional: tanggal tak terbaca tidak dituliskan, bukan kosong.
+        $pubDate = $waktu === false
+            ? ''
+            : '      <pubDate>'.e(date(DATE_RSS, $waktu)).'</pubDate>'."\n";
 
         $item .= '    <item>'."\n"
             .'      <title>'.e($judul).'</title>'."\n"
             .'      <link>'.e($tautan).'</link>'."\n"
             .'      <guid isPermaLink="true">'.e($tautan).'</guid>'."\n"
             .'      <description>'.e(Str::limit((string) ($a['konten'] ?? ''), 300)).'</description>'."\n"
-            .'      <pubDate>'.e($waktu === false ? '' : date(DATE_RSS, $waktu)).'</pubDate>'."\n"
+            .$pubDate
             .'    </item>'."\n";
     }
 
