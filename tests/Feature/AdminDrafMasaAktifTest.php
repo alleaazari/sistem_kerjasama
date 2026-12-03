@@ -14,7 +14,6 @@
 use App\Support\AdminAkses;
 use App\Support\MasaAktifMitra;
 use App\Support\Mou\DrafMouMitra;
-use App\Support\StatusKerjasama;
 use Carbon\CarbonImmutable;
 
 /** Sesi admin untuk peran tertentu. */
@@ -198,8 +197,11 @@ test('tabel masa aktif tidak memuat judul kemitraan dan tanggal pembuatan', func
     expect($tabel[0] ?? '')->not->toBe('');
 
     expect($tabel[0])->toContain('Nama Instansi Mitra')
-        ->toContain('Jangka Waktu Masa Aktif')
+        ->toContain('Tanggal Awal Bermitra')
+        ->toContain('Tanggal Berakhir Bermitra')
+        ->toContain('Status Masa Aktif')
         ->toContain('Atur Masa Aktif')
+        ->not->toContain('Jangka Waktu Masa Aktif')
         ->not->toContain('Judul Kemitraan')
         ->not->toContain('Tanggal Pembuatan')
         ->not->toContain('Unduh Draf');
@@ -219,8 +221,8 @@ test('status dihitung dari tanggal berakhir, bukan string tersimpan', function (
         'tanggal_berakhir' => $hariIni->subDays(5)->toDateString(),
     ]);
 
-    expect($aktif['status']['label'])->toBe(StatusKerjasama::LABEL[StatusKerjasama::AKTIF])
-        ->and($lewat['status']['label'])->toBe(StatusKerjasama::LABEL[StatusKerjasama::BERAKHIR]);
+    expect($aktif['status']['label'])->toBe('Aktif')
+        ->and($lewat['status']['label'])->toBe('Masa Aktif Berakhir');
 });
 
 test('admin memperbarui masa aktif dari data tersimpan, bukan dari klien', function () {
@@ -292,7 +294,7 @@ test('pencarian masa aktif menyaring berdasarkan nama instansi', function () {
         ->assertDontSee('Pemerintah Provinsi Jawa Barat');
 });
 
-test('label status di halaman admin memakai istilah Aktif, Segera Berakhir, Kedaluwarsa', function () {
+test('label status di halaman admin memakai istilah Aktif, Akan Berakhir, Masa Aktif Berakhir', function () {
     $hariIni = CarbonImmutable::now(config('app.timezone', 'UTC'))->startOfDay();
 
     // Satu baris untuk tiap kondisi, ditulis langsung ke penyimpanan.
@@ -305,8 +307,8 @@ test('label status di halaman admin memakai istilah Aktif, Segera Berakhir, Keda
     $this->withSession(sesiAdmin())->get(route('superadmin.masa_aktif'))
         ->assertOk()
         ->assertSee('Mitra Aktif')
-        ->assertSee('Segera Berakhir')
-        ->assertSee('Kedaluwarsa');
+        ->assertSee('Akan Berakhir (10 Hari Lagi)')
+        ->assertSee('Masa Aktif Berakhir');
 });
 
 test('jangka waktu ditampilkan dalam format dd MMM yyyy', function () {

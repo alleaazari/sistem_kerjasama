@@ -406,6 +406,24 @@
   text-underline-offset: 3px;
 }
 
+/* Banner masa aktif berakhir: teks + satu tautan tindakan, tidak menutupi konten. */
+.mitra-banner {
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-4);
+}
+
+.mitra-banner p {
+  flex: 1 1 32ch;
+  margin: 0;
+  max-width: 68ch;
+}
+
+.mitra-banner .mitra-btn {
+  flex: 0 0 auto;
+}
+
 /* ==========================================================================
    TOMBOL (mitra-btn)
    ========================================================================== */
@@ -526,9 +544,9 @@
 }
 
 .status-panel[data-kondisi="aktif"] .status-badge {
-  background-color: var(--success-50);
-  border-color: var(--success-700);
-  color: var(--success-700);
+  background-color: var(--surface-strong);
+  border-color: var(--border);
+  color: var(--text);
 }
 
 .status-panel[data-kondisi="segera"] {

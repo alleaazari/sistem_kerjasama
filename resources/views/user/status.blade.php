@@ -3,6 +3,7 @@
 
 @php
     $kondisi = $status['kondisi'];
+    $berakhir = $kondisi === \App\Support\StatusKerjasama::BERAKHIR;
     $perluPerpanjang = in_array($kondisi, ['segera', 'berakhir'], true);
     $statusPerpanjangan = $perpanjangan['status'] ?? null;
     $menunggu = $statusPerpanjangan === \App\Support\PermohonanPerpanjangan::MENUNGGU;
@@ -12,6 +13,15 @@
 @endphp
 
 @section('content')
+    {{-- Masa aktif berakhir TIDAK mengunci fitur. Banner hanya mengingatkan dan
+         menawarkan jalur kembali lewat Draf Proposal baru. --}}
+    @if ($berakhir)
+        <div class="mitra-alert mitra-alert-warning mitra-banner" role="status" data-anim="naik" data-kelompok="kepala">
+            <p>Masa aktif kemitraan Anda telah berakhir. Anda tetap dapat mengakses seluruh fitur, atau ajukan Draf Proposal baru untuk kembali bermitra.</p>
+            <a class="mitra-btn mitra-btn-secondary" href="{{ route('mitra.mou.buat') }}">Ajukan Draf Proposal</a>
+        </div>
+    @endif
+
     <p class="mitra-lead" data-anim="naik" data-kelompok="kepala">
         Ringkasan masa berlaku kerja sama instansi Anda beserta pengajuan perpanjangan.
     </p>
@@ -35,7 +45,7 @@
             <div class="mitra-alert mitra-alert-info" role="alert" data-anim="naik" data-kelompok="kepala">
                 <p><b>Catatan revisi admin:</b> {{ $drafTerakhir['catatan_revisi'] }}</p>
                 <p class="field-help" style="margin:0;">
-                    Dicatati pada {{ \Illuminate\Support\Carbon::parse($drafTerakhir['diperbarui_pada'] ?? null)->translatedFormat('d F Y H:i') ?? $drafTerakhir['diperbarui_pada'] ?? '-' }}
+                    Dicatat pada {{ \Illuminate\Support\Carbon::parse($drafTerakhir['diperbarui_pada'] ?? null)->translatedFormat('d F Y H:i') ?? $drafTerakhir['diperbarui_pada'] ?? '-' }}
                     @if ((string) ($drafTerakhir['ditinjau_oleh'] ?? '') !== '')
                         oleh {{ $drafTerakhir['ditinjau_oleh'] }}
                     @endif
@@ -84,14 +94,6 @@
                 <a href="#form-perpanjangan" data-buka-perpanjangan>Ajukan perpanjangan</a>
             </span>
         </div>
-    @elseif ($kondisi === 'berakhir')
-        <div class="mitra-alert mitra-alert-danger" role="alert" data-anim="naik" data-kelompok="kepala">
-            <span>
-                Masa berlaku kerja sama instansi Anda telah berakhir pada <strong>{{ $status['selesai']->translatedFormat('d F Y') }}</strong>
-                ({{ $status['keterangan'] }}). Ajukan perpanjangan untuk mengaktifkan kembali kemitraan.
-                <a href="#form-perpanjangan" data-buka-perpanjangan>Ajukan perpanjangan</a>
-            </span>
-        </div>
     @endif
 
     <section class="mitra-card status-panel" data-kondisi="{{ $kondisi }}" aria-labelledby="judul-status"
@@ -112,13 +114,14 @@
         </div>
 
         <div class="status-meta">
-            <span>Masa berlaku: <b>{{ $status['mulai']?->translatedFormat('d F Y') ?? '—' }}</b> s/d <b>{{ $status['selesai']?->translatedFormat('d F Y') ?? '—' }}</b></span>
+            <span>Tanggal awal bermitra: <b>{{ $status['mulai']?->translatedFormat('d F Y') ?? '—' }}</b></span>
+            <span>Tanggal berakhir bermitra: <b>{{ $status['selesai']?->translatedFormat('d F Y') ?? '—' }}</b></span>
             <span class="status-remain">{{ $status['keterangan'] }}</span>
         </div>
 
         <p class="status-foot-note">
             Status ditetapkan dari sisa hari sampai tanggal berakhir. Sisa {{ $ambang }} hari atau kurang
-            ditandai “Segera Berakhir”; tanggal yang sudah lewat ditandai “Berakhir”.
+            ditandai “Akan Berakhir”; tanggal yang sudah lewat ditandai “Masa Aktif Berakhir”.
         </p>
 
         <div class="status-foot">

@@ -170,10 +170,10 @@ test('badge jenis berkas tampil di tabel inbox, draf proposal, dan masa aktif', 
         $draf->assertOk();
         expect($draf->getContent())->toContain('badge-berkas-kosong');
 
-        // Masa aktif: seed bawaan tidak punya jenis berkas.
+        // Masa aktif: data contoh sudah memuat jenis berkas (MoU/PKS/IA).
         $masa = $this->withSession(sesiAdminBerkas())->get('/superadmin/masa-aktif');
         $masa->assertOk();
-        expect($masa->getContent())->toContain('badge-berkas-kosong');
+        expect($masa->getContent())->toContain('badge-berkas--');
     });
 });
 
@@ -219,12 +219,15 @@ test('badge jenis berkas ikut tampil di draf proposal, masa aktif, dan dashboard
             ],
         ], JSON_PRETTY_PRINT));
 
-        foreach (['/superadmin/draf-proposal', '/superadmin/masa-aktif'] as $uri) {
-            $response = $this->withSession(sesiAdminBerkas())->get($uri);
+        // Draf proposal tanpa jenis_berkas tampil badge "-"; masa aktif
+        // memakai data contoh yang sudah berisi jenis berkas.
+        $draf = $this->withSession(sesiAdminBerkas())->get('/superadmin/draf-proposal');
+        $draf->assertOk();
+        expect($draf->getContent())->toContain('badge-berkas-kosong');
 
-            $response->assertOk();
-            expect($response->getContent())->toContain('badge-berkas-kosong');
-        }
+        $masaAktif = $this->withSession(sesiAdminBerkas())->get('/superadmin/masa-aktif');
+        $masaAktif->assertOk();
+        expect($masaAktif->getContent())->toContain('badge-berkas--');
 
         $dashboard = $this->withSession(['admin_auth' => ['name' => 'Uji', 'role' => 'admin_konten']])
             ->get('/admin-konten/dashboard');

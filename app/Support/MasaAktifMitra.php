@@ -2,7 +2,6 @@
 
 namespace App\Support;
 
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
 /**
@@ -109,7 +108,7 @@ final class MasaAktifMitra
             $row['tanggal_mulai'] = $tanggalMulai;
             $row['tanggal_berakhir'] = $tanggalBerakhir;
             $row['alasan'] = $alasan;
-            $row['diperbarui_pada'] = now(config('app.timezone', 'UTC'))->toDateString();
+            $row['diperbarui_pada'] = StatusKerjasama::hariIni()->toDateString();
             $hasil = $row;
             break;
         }
@@ -139,27 +138,39 @@ final class MasaAktifMitra
     }
 
     /**
-     * Data contoh. Satu baris sengaja sudah lewat agar status "Berakhir" terlihat.
+     * Data contoh. Tanggal dihitung relatif terhadap hari ini agar pratinjau
+     * status selalu masuk akal: satu aktif, satu mendekati berakhir, dan satu
+     * sudah berakhir.
      *
      * @return array<int, array<string, mixed>>
      */
     private static function seed(): array
     {
-        $hariIni = CarbonImmutable::now(config('app.timezone', 'UTC'))->startOfDay();
+        $hariIni = StatusKerjasama::hariIni();
 
         return [
             [
                 'uuid' => (string) Str::uuid(),
                 'instansi' => 'Pemerintah Provinsi Jawa Barat',
+                'jenis_berkas' => 'MoU',
                 'tanggal_mulai' => $hariIni->subMonthsNoOverflow(1)->toDateString(),
-                'tanggal_berakhir' => $hariIni->addDays(200)->toDateString(),
+                'tanggal_berakhir' => $hariIni->addDays(120)->toDateString(),
                 'alasan' => '',
             ],
             [
                 'uuid' => (string) Str::uuid(),
                 'instansi' => 'Universitas Indonesia',
-                'tanggal_mulai' => $hariIni->subMonthsNoOverflow(14)->toDateString(),
-                'tanggal_berakhir' => $hariIni->subDays(10)->toDateString(),
+                'jenis_berkas' => 'PKS',
+                'tanggal_mulai' => $hariIni->subMonthsNoOverflow(11)->toDateString(),
+                'tanggal_berakhir' => $hariIni->addDays(15)->toDateString(),
+                'alasan' => '',
+            ],
+            [
+                'uuid' => (string) Str::uuid(),
+                'instansi' => 'Politeknik Negeri Medan',
+                'jenis_berkas' => 'IA',
+                'tanggal_mulai' => $hariIni->subYears(2)->toDateString(),
+                'tanggal_berakhir' => $hariIni->subDays(30)->toDateString(),
                 'alasan' => '',
             ],
         ];

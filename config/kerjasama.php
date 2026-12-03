@@ -21,6 +21,17 @@ return [
 
     /*
     |----------------------------------------------------------------------
+    | Ambang "Akan Berakhir" masa aktif mitra
+    |----------------------------------------------------------------------
+    | Sisa hari 0 sampai nilai ini (inklusif) dianggap "Akan Berakhir".
+    | Lebih dari nilai ini = Aktif. Tanggal berakhir yang sudah lewat =
+    | Masa Aktif Berakhir. Dipakai App\Support\StatusKerjasama dan berlaku
+    | sama untuk halaman admin maupun area mitra.
+    */
+    'ambang_segera_berakhir_hari' => 20,
+
+    /*
+    |----------------------------------------------------------------------
     | Bidang kerja sama yang diminati — SATU sumber
     |----------------------------------------------------------------------
     | Dipakai oleh form pengajuan, halaman mitra, validasi server, dan

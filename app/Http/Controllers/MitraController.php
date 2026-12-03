@@ -88,10 +88,10 @@ class MitraController extends Controller
         if (config('app.debug')) {
             $pratinjau = $request->query('pratinjau');
             if (is_string($pratinjau) && in_array($pratinjau, ['aktif', 'segera', 'berakhir'], true)) {
-                $hariIni = CarbonImmutable::now(config('app.timezone', 'UTC'))->startOfDay();
+                $hariIni = StatusKerjasama::hariIni();
                 $selesai = match ($pratinjau) {
                     'aktif' => $hariIni->addDays(200),
-                    'segera' => $hariIni->addDays(30),
+                    'segera' => $hariIni->addDays(10),
                     'berakhir' => $hariIni->subDays(12),
                 };
                 $mitra['selesai'] = $selesai->toDateString();

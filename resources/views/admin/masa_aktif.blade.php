@@ -35,8 +35,9 @@
             <thead>
                 <tr>
                     <th scope="col">Nama Instansi Mitra</th>
-                    <th scope="col">Jangka Waktu Masa Aktif</th>
-                    <th scope="col">Status</th>
+                    <th scope="col">Tanggal Awal Bermitra</th>
+                    <th scope="col">Tanggal Berakhir Bermitra</th>
+                    <th scope="col">Status Masa Aktif</th>
                     <th scope="col" class="col-aksi">Aksi</th>
                 </tr>
             </thead>
@@ -46,44 +47,31 @@
                     <td><span class="skeleton skeleton-wide"></span></td>
                     <td><span class="skeleton skeleton-wide"></span></td>
                     <td><span class="skeleton skeleton-wide"></span></td>
+                    <td><span class="skeleton skeleton-wide"></span></td>
                     <td><span class="skeleton"></span></td>
                 </tr>
                 <tr class="baris-error" hidden>
-                    <td colspan="4" class="cell-empty" role="alert">
+                    <td colspan="5" class="cell-empty" role="alert">
                         <span class="teks-error">Data masa aktif gagal dimuat.</span>
                         <br><button type="button" class="btn btn2 btn-s" data-ulang>Muat ulang</button>
                     </td>
                 </tr>
                 @forelse ($rows as $r)
                 @php
-                    $kondisi = $r['status']['kondisi'];
-                    $kelas = match ($kondisi) {
-                        \App\Support\StatusKerjasama::AKTIF => 'badge badge-success',
+                    $status = $r['status'];
+                    $kelas = match ($status['kondisi']) {
+                        \App\Support\StatusKerjasama::AKTIF => 'badge badge-neutral',
                         \App\Support\StatusKerjasama::SEGERA => 'badge badge-warning',
                         default => 'badge badge-danger',
-                    };
-                    // Label tampilan khusus halaman admin. StatusKerjasama tidak diubah
-                    // agar halaman mitra tetap memakai labelnya sendiri.
-                    $labelTampil = match ($kondisi) {
-                        \App\Support\StatusKerjasama::AKTIF => 'Aktif',
-                        \App\Support\StatusKerjasama::SEGERA => 'Segera Berakhir',
-                        default => 'Kedaluwarsa',
                     };
                 @endphp
                 <tr>
                     <td><b class="cell-strong">{{ $r['instansi'] }}</b> <x-badge-berkas :kode="$r['jenis_berkas'] ?? null" /></td>
-                    <td class="cell-muted">
-                        @if ($r['status']['mulai'] && $r['status']['selesai'])
-                            {{ $r['status']['mulai']->translatedFormat('d M Y') }}
-                            &nbsp;s/d&nbsp;
-                            {{ $r['status']['selesai']->translatedFormat('d M Y') }}
-                        @else
-                            Tanggal periode belum tersedia
-                        @endif
-                    </td>
+                    <td class="cell-muted">{{ $status['mulai']?->translatedFormat('d M Y') ?? '—' }}</td>
+                    <td class="cell-muted">{{ $status['selesai']?->translatedFormat('d M Y') ?? '—' }}</td>
                     <td>
-                        <span class="{{ $kelas }}">{{ $labelTampil }}</span>
-                        <div class="cell-faint">{{ $r['status']['keterangan'] }}</div>
+                        <span class="{{ $kelas }}">{{ $status['label'] }}</span>
+                        <div class="cell-faint">{{ $status['keterangan'] }}</div>
                     </td>
                     <td>
                         <div class="table-actions">
@@ -123,7 +111,7 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="4" class="cell-empty">
+                    <td colspan="5" class="cell-empty">
                         @if ($kata !== '')
                             Tidak ada mitra yang cocok dengan pencarian &ldquo;{{ $kata }}&rdquo;.
                             <br><a href="{{ route(\App\Support\AdminAkses::awalanRouteSesi().'.masa_aktif') }}">Tampilkan semua mitra</a>

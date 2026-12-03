@@ -1548,3 +1548,103 @@ DIHAPUS
 ### Langkah berikutnya
 - Menunggu perintah "Lanjut" untuk fase berikutnya (belum ditentukan; jangan menambahkan
   fitur di luar spesifikasi).
+
+## Fitur 5 — Masa Aktif Mitra: Tanggal Terpisah, Indikator H-20, Akses Pasca-Berakhir (SELESAI)
+
+Branch kerja: `feat/fase-1-berkas`. Commit:
+`feat(masa-aktif): tanggal terpisah, indikator h-20, akses pasca-berakhir`.
+
+### Ringkasan
+Tabel admin kini memisahkan tanggal awal dan tanggal berakhir. Status dihitung
+dari tanggal (bukan string tersimpan) memakai satu helper bersama untuk admin dan
+mitra, dengan ambang 20 hari dari config. Mitra yang masa aktifnya berakhir tetap
+dapat membuka seluruh fitur; halaman status menampilkan banner bantuan, bukan
+penguncian.
+
+### Perubahan inti
+1. **Satu sumber perhitungan.** `StatusKerjasama` memakai zona waktu
+   `Asia/Jakarta`, ambang `config('kerjasama.ambang_segera_berakhir_hari')` (20),
+   dan label: `Aktif`, `Akan Berakhir (N Hari Lagi)`, `Berakhir Hari Ini`
+   (sisa 0), `Masa Aktif Berakhir` (sudah lewat). Konstanta `LABEL` statis
+   diganti method `label()` karena label segera butuh angka sisa hari.
+2. **Config.** Ambang pindah dari `config/mitra.php` (90) ke
+   `config/kerjasama.php` (20); tidak ada angka ambang yang ditulis di view.
+3. **Tabel admin** (`admin/masa_aktif.blade.php`): kolom Nama Instansi (badge
+   jenis berkas), Tanggal Awal Bermitra, Tanggal Berakhir Bermitra, Status Masa
+   Aktif, Aksi. Tanggal tampil `d M Y`; label status memakai label bersama.
+   `Aktif` memakai badge netral (bukan hijau), `Akan Berakhir` kuning,
+   `Masa Aktif Berakhir` merah. Skeleton/error colspan disesuaikan (5 kolom).
+4. **Data contoh** (`MasaAktifMitra::seed()`): 3 baris relatif hari ini —
+   120 hari tersisa, 15 hari tersisa, dan 30 hari sudah lewat — masing-masing
+   dengan jenis berkas MoU/PKS/IA.
+5. **Area mitra** (`user/status.blade.php`): tanggal awal dan berakhir
+   dipisah; badge memakai label bersama; banner `role="status"` dengan teks
+   persis yang diminta dan tombol "Ajukan Draf Proposal" ke
+   `route('mitra.mou.buat')` hanya saat kondisi berakhir. Alert merah lama
+   untuk kondisi berakhir dihapus agar tidak berulang.
+6. **Tanpa penguncian fitur.** Tidak ada route/menu/tombol mitra yang
+   di-disable berdasarkan status; seluruh halaman mitra tetap 200 saat
+   berakhir (diuji). Satu-satunya penanda adalah banner informatif.
+7. **CSS.** `panel.css` menambah `.badge-neutral`; `mitra.css` menambah
+   `.mitra-banner` dan mengubah badge `aktif` menjadi netral.
+
+### File
+DIBUAT
+- `tests/Feature/Fitur5MasaAktifTest.php` — 15 test: ambang H-20 (21/20/1/0/-1),
+  3 data contoh relatif, kolom tanggal admin, banner hanya saat berakhir,
+  akses semua halaman mitra saat berakhir, dan modal admin + label mitra.
+
+DIUBAH
+- `app/Support/StatusKerjasama.php` — zona waktu Asia/Jakarta, ambang config
+  kerjasama, `hariIni()`, `label()`, keterangan tanggal.
+- `app/Support/MasaAktifMitra.php` — seed 3 kondisi + jenis berkas, tanggal
+  pembaruan memakai `StatusKerjasama::hariIni()`.
+- `config/kerjasama.php` — `ambang_segera_berakhir_hari => 20`.
+- `config/mitra.php` — blok ambang lama dihapus (satu sumber).
+- `resources/views/admin/masa_aktif.blade.php` — dua kolom tanggal, label bersama,
+  badge netral.
+- `resources/views/user/status.blade.php` — banner pasca-berakhir, tanggal
+  terpisah, catatan ambang, perbaikan teks "Dicatat pada".
+- `app/Http/Controllers/MitraController.php` — pratinjau memakai zona acuan dan
+  `segera` = 10 hari (agar tetap di bawah ambang 20).
+- `public/assets/admin/css/panel.css` — `.badge-neutral`.
+- `public/assets/user/css/mitra.css` — `.mitra-banner`, badge aktif netral.
+- `tests/Feature/AdminDrafMasaAktifTest.php` — header kolom & label baru.
+- `tests/Feature/AreaMitraTest.php` — ambang 20, label baru, banner berakhir.
+- `tests/Feature/JenisBerkasTest.php` — masa aktif kini memakai badge jenis berkas nyata.
+
+### Keamanan (bagian 5)
+- [x] Status dihitung dari data tersimpan; label selalu berupa teks (bukan warna
+      saja) dan output di-escape Blade.
+- [x] Ambang dari config, bukan angka tersebar di view; zona waktu eksplisit.
+- [x] Tidak ada penguncian akses berbasis status yang bisa disalahgunakan:
+      seluruh route mitra tetap melalui middleware `mitra.only` dan tetap 200.
+- [x] Banner memakai `role="status"` (tanpa auto-focus/redirect) dan tautan
+      dibuat lewat `route()`.
+- [x] Modal admin tetap memvalidasi `uuid`, `date_format:Y-m-d`, dan
+      `after_or_equal` di server; hanya mengubah baris yang cocok.
+
+### Pengecekan (AGENTS.md bagian 7)
+- `php artisan test` → **515 test, 515 lolos** (3213 assertion).
+- `php vendor/bin/pint --test` → passed.
+- `php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress` → 0 error.
+- `npm run build` → berhasil (2282 modul).
+
+### Catatan untuk backend
+- `MasaAktifMitra` masih JSON demo. Saat pindah ke tabel, jadikan tanggal
+  `date` dan hitung status di accessor/service yang sama; jangan simpan label.
+- Halaman mitra masih memakai tanggal dari session/`DataDemo`, sedangkan tabel
+  admin memakai `MasaAktifMitra`. Keduanya memakai perhitungan yang sama, tetapi
+  sumber datanya belum disatukan. Saat backend: hubungkan identitas mitra ke
+  baris masa aktif (mis. `mitra_id`) agar perubahan admin langsung terlihat.
+- Zona `Asia/Jakarta` ditetapkan di helper; pertimbangkan `APP_TIMEZONE` bila
+  deployment memakai zona lain.
+
+### Menunggu konfirmasi user
+- Apakah durasi default dan aturan perpanjangan sudah final (belum berubah di
+  fitur ini).
+- Sumber data tunggal masa aktif admin ↔ mitra menunggu keputusan backend.
+
+### Langkah berikutnya
+- Menunggu perintah "Lanjut" untuk fase berikutnya.
+
