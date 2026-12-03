@@ -1648,3 +1648,93 @@ DIUBAH
 ### Langkah berikutnya
 - Menunggu perintah "Lanjut" untuk fase berikutnya.
 
+## Fitur 6 - Panel Admin Tidak Ditautkan dari Halaman Publik (SELESAI)
+
+### Tujuan
+Menutup jalur penemuan panel admin dari halaman publik. Pintu admin hanya
+dibuka dengan mengetik URL-nya sendiri, dan seluruh tautan internal panel
+dibangun dari nama route (bukan path literal), sehingga prefix dari `.env`
+bisa diganti tanpa menghasilkan tautan 404.
+
+### Temuan dan keputusan
+1. **Tidak ada tautan admin di view publik.** Audit `landing`, `berita-detail`,
+   `artikel-tag`, `pengajuan`, `login`, `header`, `footer-komdigi`, dan
+   `navbar-app` tidak menemukan tautan ke `/superadmin`, `/admin-kerjasama`,
+   `/admin-konten`, atau `/admin-mitrakerjasama`. Karena itu tidak ada view
+   publik yang perlu dihapus; pengamanannya dibuat sebagai test regresi.
+2. **Satu sumber prefix.** `app/Support/AdminAkses` + `config/admin_akses.php`
+   tetap menjadi sumber path/nama route. View admin memakai
+   `route()`/`AdminAkses::path()`; tidak ada path admin literal di view/JS
+   non-generated.
+3. **Hasil generate Wayfinder dikecualikan.** `resources/js/actions/**`,
+   `resources/js/routes/**`, dan `resources/js/wayfinder/**` memang memuat URL
+   absolut dari tabel route dan dibangun ulang oleh `npm run build`. Scanner
+   sumber hanya memeriksa berkas yang ditulis tangan.
+4. **robots.txt bersih.** `public/robots.txt` hanya berisi `User-agent: *` dan
+   `Disallow:`; tidak menyebut path panel. Halaman login admin tetap memakai
+   `meta robots noindex, nofollow` dan middleware `HideAdmin` menambah
+   `X-Robots-Tag: noindex, nofollow, noarchive`.
+5. **Test prefix dari env.** Test mengganti `SUPERADMIN_PATH`,
+   `ADMIN_KERJASAMA_PATH`, dan `ADMIN_KONTEN_PATH` dengan nilai acak, mem-boot
+   ulang aplikasi, lalu memastikan halaman login dan menu panel memakai prefix
+   baru (bukan 404). Repositori `Env` direset agar nilai uji tidak ditimpa
+   `.env`; aplikasi asli dikembalikan agar transaksi `RefreshDatabase` tetap
+   ditutup pada koneksi yang benar.
+
+### File
+DIBUAT
+- `tests/Feature/Fitur6AdminTersembunyiTest.php` — 4 test: halaman publik tanpa
+  prefix admin (beranda, pengajuan, login mitra, tag, feed, detail, 404),
+  scanner sumber view/JS, prefix acak dari env, serta robots.txt + noindex.
+
+DIUBAH
+- `tests/Feature/Fitur3AdminTest.php` — URL admin literal diganti `route()` /
+  `AdminAkses::path()`.
+- `tests/Feature/JenisBerkasTest.php` — URL admin literal diganti `route()`.
+- `tests/Feature/Auth/AdminKontenTest.php` — daftar tautan terlarang/diizinkan
+  memakai `route()`.
+- `tests/Feature/Auth/MatriksAksesTest.php` — URL dan form aksi memakai
+  `route()`, termasuk placeholder `__ID__`.
+- `tests/Feature/Auth/AuditSesiPeranTest.php` — URL lintas peran memakai
+  `route()`; label langkah tidak lagi memuat path literal.
+- `tests/Feature/Auth/PintuMasukTest.php` — beranda peran memakai
+  `route('superadmin.beranda')` / `route('kerjasama.beranda')`.
+- `tests/Feature/Auth/SessionPerPeranTest.php` — kasus `superadmin-lain`
+  dibangun dari `AdminAkses::path('superadmin')`.
+- `tests/Feature/AdminDrafMasaAktifTest.php` — komentar header tidak lagi
+  menulis path literal.
+
+### Keamanan (bagian 5)
+- [x] Halaman publik tidak memuat prefix panel admin mana pun; diuji sebagai
+      tamu untuk beranda, pengajuan, login mitra, tag, feed, detail artikel,
+      dan 404.
+- [x] Sumber view/JS non-generated tidak menulis URL admin literal; test
+      scanner gagal jika ada pelanggaran baru.
+- [x] Prefix panel tetap dibaca dari `.env`; test dengan nilai acak membuktikan
+      login dan menu tidak 404 saat prefix diganti.
+- [x] `robots.txt` tidak menyebut path admin; login admin tetap `noindex`.
+- [x] Tidak ada URL langsung ke file/dokumen yang ditambahkan di fitur ini.
+
+### Pengecekan (AGENTS.md bagian 7)
+- `php artisan test` → **518 test, 518 lolos** (3290 assertion).
+- `php vendor/bin/pint --test` → passed.
+- `php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress` → 0 error.
+- `npm run build` → berhasil (2282 modul).
+
+### Catatan untuk backend
+- Prefix panel masih berupa konfigurasi `.env` dan peta peran di
+  `config/admin_akses.php`; saat peran pindah ke tabel `users`, path/nama route
+  tidak perlu berubah, cukup sumber datanya.
+- Wayfinder menghasilkan URL absolut dari route; jika nanti panel admin dipindah
+  ke aplikasi terpisah, hasil generate itu perlu disesuaikan, bukan ditambal
+  dengan path literal.
+- `robots.txt` saat ini statis. Bila nanti ada sitemap dinamis, pastikan
+  generatornya tidak memasukkan route panel.
+
+### Menunggu konfirmasi user
+- Tidak ada keputusan produk baru di fitur ini.
+
+### Langkah berikutnya
+- Menunggu perintah "Lanjut" untuk fase berikutnya.
+
+

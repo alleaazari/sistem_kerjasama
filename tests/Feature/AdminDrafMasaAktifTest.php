@@ -5,7 +5,7 @@
 | Panel admin: Draf Proposal & Masa Aktif Mitra (dua halaman terpisah)
 |--------------------------------------------------------------------------
 | Kedua halaman dipakai bersama Superadmin dan Admin Kerja Sama, sehingga
-| diuji lewat prefix masing-masing: /superadmin/* dan /admin-kerjasama/*.
+| diuji lewat prefix peran masing-masing (dibaca dari AdminAkses).
 |
 | Penyimpanan mode demo: storage/app/draf_mou_mitra.json dan
 | storage/app/masa_aktif_mitra.json.

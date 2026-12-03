@@ -357,14 +357,14 @@ test('HTML admin konten tidak memuat tautan terlarang', function (string $nama) 
 
     // Tautan dan label milik superadmin / admin kerja sama.
     foreach ([
-        '/superadmin/dashboard',
-        '/superadmin/inbox',
-        '/superadmin/aktivitas',
-        '/superadmin/pengguna',
-        '/superadmin/template-mou',
-        '/admin-kerjasama/inbox',
-        '/admin-kerjasama/draf-proposal',
-        '/admin-kerjasama/masa-aktif',
+        route('superadmin.dashboard'),
+        route('superadmin.inbox'),
+        route('superadmin.aktivitas'),
+        route('superadmin.pengguna'),
+        route('superadmin.template_mou'),
+        route('kerjasama.inbox'),
+        route('kerjasama.draf_proposal'),
+        route('kerjasama.masa_aktif'),
         'Inbox Pengajuan',
         'Draf Proposal AI',
         'Masa Aktif Mitra',
@@ -376,9 +376,9 @@ test('HTML admin konten tidak memuat tautan terlarang', function (string $nama) 
     }
 
     // Menu yang memang milik admin konten tetap ada.
-    expect($html)->toContain('/admin-konten/tentang')
-        ->toContain('/admin-konten/artikel')
-        ->toContain('/admin-konten/galeri')
+    expect($html)->toContain(route('konten.tentang'))
+        ->toContain(route('konten.artikel'))
+        ->toContain(route('konten.galeri'))
         ->toContain('Admin Konten');
 })->with(['dashboard_konten', 'tentang', 'artikel', 'galeri']);
 
@@ -388,7 +388,7 @@ test('menu admin konten memuat data mitra diterima dan portal umum', function ()
         ->assertOk()
         ->getContent();
 
-    expect($html)->toContain('/admin-konten/dashboard')
+    expect($html)->toContain(route('konten.dashboard_konten'))
         ->toContain('Data Mitra Diterima')
         ->toContain('Lihat Portal Umum');
 });

@@ -119,9 +119,9 @@ test('tiga peran aktif bersamaan; logout satu tidak mengeluarkan yang lain', fun
 
     $step = [];
     for ($i = 0; $i < 3; $i++) {
-        $step["A /superadmin/dashboard #$i"] = $A->get(route('superadmin.dashboard'))->status();
-        $step["B /admin-konten/dashboard #$i"] = $B->get(route('konten.dashboard_konten'))->status();
-        $step["C /admin-kerjasama/inbox #$i"] = $C->get(route('kerjasama.inbox'))->status();
+        $step["A dashboard #$i"] = $A->get(route('superadmin.dashboard'))->status();
+        $step["B dashboard konten #$i"] = $B->get(route('konten.dashboard_konten'))->status();
+        $step["C inbox kerjasama #$i"] = $C->get(route('kerjasama.inbox'))->status();
     }
 
     foreach ($step as $nama => $status) {
@@ -160,8 +160,8 @@ test('cookie satu peran tidak membuka prefix admin kerjasama', function () {
     $A = auditClient();
     auditLogin($A, 'superadmin', 'uji-superadmin', AUDIT_SANDI_SUPER);
 
-    expect($A->get('/admin-kerjasama/inbox')->status())->toBe(404);
-    expect($A->get('/admin-kerjasama/draf-proposal')->status())->toBe(404);
+    expect($A->get(route('kerjasama.inbox'))->status())->toBe(404);
+    expect($A->get(route('kerjasama.draf_proposal'))->status())->toBe(404);
 });
 
 // ------------------------------------------------------------------ poin 4

@@ -109,12 +109,14 @@ test('setiap area punya halaman login sendiri', function () {
     $this->get(route('kerjasama.login'))->assertOk()->assertSee('Masuk Admin Kerja Sama');
 });
 
-test('beranda admin mengarahkan ke login sebelum masuk', function (string $url, string $login) {
-    $this->get($url)->assertRedirect(route($login));
-})->with([
-    ['/superadmin', 'superadmin.login'],
-    ['/admin-kerjasama', 'kerjasama.login'],
-]);
+test('beranda admin mengarahkan ke login sebelum masuk', function () {
+    foreach ([
+        [route('superadmin.beranda'), 'superadmin.login'],
+        [route('kerjasama.beranda'), 'kerjasama.login'],
+    ] as [$url, $login]) {
+        $this->get($url)->assertRedirect(route($login));
+    }
+});
 
 test('setelah login admin hanya beranda perannya yang terbuka', function () {
     $this->post(route('kerjasama.login.post'), [

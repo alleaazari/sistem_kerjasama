@@ -145,7 +145,7 @@ test('badge jenis berkas tampil di tabel inbox, draf proposal, dan masa aktif', 
             'jenis_berkas' => 'PKS',
         ]]);
 
-        $inbox = $this->withSession(sesiAdminBerkas())->get('/superadmin/inbox');
+        $inbox = $this->withSession(sesiAdminBerkas())->get(route('superadmin.inbox'));
         $inbox->assertOk();
         $inbox->assertSee('badge-berkas--ungu', false);
         expect($inbox->getContent())->toContain('class="badge-berkas badge-berkas--ungu">PKS</span>');
@@ -166,12 +166,12 @@ test('badge jenis berkas tampil di tabel inbox, draf proposal, dan masa aktif', 
             ],
         ], JSON_PRETTY_PRINT));
 
-        $draf = $this->withSession(sesiAdminBerkas())->get('/superadmin/draf-proposal');
+        $draf = $this->withSession(sesiAdminBerkas())->get(route('superadmin.draf_proposal'));
         $draf->assertOk();
         expect($draf->getContent())->toContain('badge-berkas-kosong');
 
         // Masa aktif: data contoh sudah memuat jenis berkas (MoU/PKS/IA).
-        $masa = $this->withSession(sesiAdminBerkas())->get('/superadmin/masa-aktif');
+        $masa = $this->withSession(sesiAdminBerkas())->get(route('superadmin.masa_aktif'));
         $masa->assertOk();
         expect($masa->getContent())->toContain('badge-berkas--');
     });
@@ -190,7 +190,7 @@ test('data lama tanpa jenis berkas tampil "-" tanpa error', function () {
             'bidang' => 'VSGA',
         ]]);
 
-        $response = $this->withSession(sesiAdminBerkas())->get('/superadmin/inbox');
+        $response = $this->withSession(sesiAdminBerkas())->get(route('superadmin.inbox'));
 
         $response->assertOk();
         expect($response->getContent())->toContain('badge-berkas-kosong');
@@ -221,16 +221,16 @@ test('badge jenis berkas ikut tampil di draf proposal, masa aktif, dan dashboard
 
         // Draf proposal tanpa jenis_berkas tampil badge "-"; masa aktif
         // memakai data contoh yang sudah berisi jenis berkas.
-        $draf = $this->withSession(sesiAdminBerkas())->get('/superadmin/draf-proposal');
+        $draf = $this->withSession(sesiAdminBerkas())->get(route('superadmin.draf_proposal'));
         $draf->assertOk();
         expect($draf->getContent())->toContain('badge-berkas-kosong');
 
-        $masaAktif = $this->withSession(sesiAdminBerkas())->get('/superadmin/masa-aktif');
+        $masaAktif = $this->withSession(sesiAdminBerkas())->get(route('superadmin.masa_aktif'));
         $masaAktif->assertOk();
         expect($masaAktif->getContent())->toContain('badge-berkas--');
 
         $dashboard = $this->withSession(['admin_auth' => ['name' => 'Uji', 'role' => 'admin_konten']])
-            ->get('/admin-konten/dashboard');
+            ->get(route('konten.dashboard_konten'));
 
         $dashboard->assertOk();
         expect($dashboard->getContent())->toContain('badge-berkas--ungu');

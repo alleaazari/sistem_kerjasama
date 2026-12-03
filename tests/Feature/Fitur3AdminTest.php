@@ -11,6 +11,7 @@
 | tolak setelah filter beserta log aktivitas, dan kontras badge status.
 */
 
+use App\Support\AdminAkses;
 use App\Support\DokumenMitra;
 use App\Support\LogAktivitas;
 use App\Support\ParameterKueri;
@@ -163,22 +164,22 @@ test('menu Dokumen hanya muncul pada peran berhak', function () {
         ->assertOk()
         ->getContent();
 
-    expect($superadmin)->toContain('/superadmin/dokumen')
+    expect($superadmin)->toContain(route('superadmin.dokumen'))
         ->toContain('<span class="link-label">Dokumen</span>');
 
     // Urutan sidebar: Inbox Pengajuan -> Dokumen -> Draf Proposal.
     $posisi = static fn (string $jarum): int => (int) strpos($superadmin, $jarum);
-    expect($posisi('/superadmin/inbox'))->toBeGreaterThan(0)
-        ->and($posisi('/superadmin/dokumen'))->toBeGreaterThan(0)
-        ->and($posisi('/superadmin/inbox'))->toBeLessThan($posisi('/superadmin/dokumen'))
-        ->and($posisi('/superadmin/dokumen'))->toBeLessThan($posisi('/superadmin/draf-proposal'));
+    expect($posisi(route('superadmin.inbox')))->toBeGreaterThan(0)
+        ->and($posisi(route('superadmin.dokumen')))->toBeGreaterThan(0)
+        ->and($posisi(route('superadmin.inbox')))->toBeLessThan($posisi(route('superadmin.dokumen')))
+        ->and($posisi(route('superadmin.dokumen')))->toBeLessThan($posisi(route('superadmin.draf_proposal')));
 
     $kerjasama = $this->withSession(sesiFitur3('admin_kerjasama'))
         ->get(route('kerjasama.inbox'))
         ->assertOk()
         ->getContent();
 
-    expect($kerjasama)->toContain('/admin-kerjasama/dokumen')
+    expect($kerjasama)->toContain(route('kerjasama.dokumen'))
         ->toContain('<span class="link-label">Dokumen</span>');
 
     $konten = $this->withSession(sesiFitur3('admin_konten'))
@@ -186,12 +187,12 @@ test('menu Dokumen hanya muncul pada peran berhak', function () {
         ->assertOk()
         ->getContent();
 
-    expect($konten)->not->toContain('/admin-konten/dokumen');
+    expect($konten)->not->toContain('/'.AdminAkses::path('admin_konten').'/dokumen');
 });
 
 test('akses halaman Dokumen mengikuti peta izin, termasuk lintas prefix', function () {
     // Tamu: route ada, middleware mengarahkan ke login prefix peran.
-    $this->get('/superadmin/dokumen')
+    $this->get(route('superadmin.dokumen'))
         ->assertRedirect(route('superadmin.login'));
     $this->get(route('kerjasama.dokumen'))
         ->assertRedirect(route('kerjasama.login'));
@@ -217,13 +218,13 @@ test('akses halaman Dokumen mengikuti peta izin, termasuk lintas prefix', functi
 
     // Admin konten tidak punya kemampuan dokumen.
     $this->withSession(sesiFitur3('admin_konten'))
-        ->get('/admin-konten/dokumen')
+        ->get('/'.AdminAkses::path('admin_konten').'/dokumen')
         ->assertNotFound();
 
     // Sesi mitra tidak membuka panel admin.
     $this->flushSession();
     $this->withSession(['mitra_data' => ['username' => 'user1']])
-        ->get('/superadmin/dokumen')
+        ->get(route('superadmin.dokumen'))
         ->assertRedirect(route('superadmin.login'));
 });
 
