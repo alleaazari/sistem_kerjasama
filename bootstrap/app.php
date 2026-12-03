@@ -48,9 +48,6 @@ return Application::configure(basePath: dirname(__DIR__))
                 }
             }
 
-            // Tautan lama /{ADMIN_PATH}/* dialihkan ke padanan /superadmin/*.
-            Route::middleware('web')->group(base_path('routes/admin_alias.php'));
-
             // Rute halaman pengaturan (profil, keamanan, tampilan). Tanpa ini
             // Wayfinder tidak membuat @/routes/{profile,security,appearance}
             // sehingga `npm run build` gagal. Isi berkas tidak diubah.

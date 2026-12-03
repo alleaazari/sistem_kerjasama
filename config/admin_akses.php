@@ -16,7 +16,6 @@
 |   halaman.<kemampuan>           : halaman BERMENU (label, section, ikon, route)
 |   aksi.<kemampuan>              : aksi tanpa menu (label untuk log aktivitas)
 |   section.<kunci>               : judul grup menu sidebar
-|   alias.<path_lama>.<suffix>    : pengalihan URL lama -> halaman Superadmin
 |
 | Kemampuan dan aksi memakai kunci yang sama; sebuah route dilindungi dengan
 | `admin.only:<peran yang punya kunci itu>`. Aksi yang tidak dimiliki sebuah
@@ -44,12 +43,6 @@
 */
 
 return [
-
-    /*
-    | Prefix panel lama. Hanya dipakai untuk mengalihkan tautan lama ke
-    | padanan /superadmin/*, supaya bookmark tetap jalan.
-    */
-    'path_lama' => env('ADMIN_PATH', 'admin-mitrakerjasama'),
 
     /* Daftar IP yang boleh membuka panel. Kosong = semua IP boleh. */
     'allowed_ips' => env('ADMIN_ALLOWED_IPS', ''),
@@ -332,25 +325,5 @@ return [
                 'password_hash' => (string) env('DEVELOPER_PASSWORD_HASH', ''),
             ],
         ],
-    ],
-
-    /*
-    | Alamat lama /{path_lama}/<suffix> dialihkan ke halaman Superadmin.
-    | Hanya GET; aksi tulis tidak dialihkan agar tidak ada perubahan data
-    | lewat URL usang.
-    */
-    'alias' => [
-        '' => 'dashboard',
-        'inbox' => 'inbox',
-        'dashboard' => 'dashboard',
-        'draf-proposal' => 'draf_proposal',
-        'mitra-draf' => 'draf_proposal',
-        'masa-aktif' => 'masa_aktif',
-        'tentang' => 'tentang',
-        'artikel' => 'artikel',
-        'galeri' => 'galeri',
-        'template-mou' => 'template_mou',
-        'login' => 'login',
-        'test-email' => 'test_email',
     ],
 ];

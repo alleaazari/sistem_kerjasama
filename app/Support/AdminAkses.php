@@ -460,21 +460,6 @@ final class AdminAkses
         return self::nama($peran).'.logout';
     }
 
-    /** @return array<string, string> Peta URL lama -> akhiran nama route baru. */
-    public static function alias(): array
-    {
-        /** @var array<string, string> $alias */
-        $alias = (array) config('admin_akses.alias', []);
-
-        return $alias;
-    }
-
-    /** Prefix panel lama (untuk pengalihan tautan usang). */
-    public static function pathLama(): string
-    {
-        return trim((string) config('admin_akses.path_lama', 'admin-mitrakerjasama'), '/');
-    }
-
     /**
      * Peran pemilik prefix URL tertentu.
      * Akun internal dihitung sebagai peran induknya.

@@ -21,20 +21,13 @@ use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 
-/** Prefix URL panel admin yang sedang aktif, termasuk alamat lama. */
+/** Prefix URL panel admin yang sedang aktif. */
 function prefixPanelAdmin(): array
 {
-    $prefix = array_map(
+    return array_values(array_map(
         static fn (string $peran): string => '/'.AdminAkses::path($peran),
         AdminAkses::semua()
-    );
-
-    $lama = AdminAkses::pathLama();
-    if ($lama !== '') {
-        $prefix[] = '/'.$lama;
-    }
-
-    return array_values(array_unique($prefix));
+    ));
 }
 
 test('halaman publik tidak memuat tautan panel admin', function () {
@@ -81,6 +74,11 @@ test('sumber view dan js tidak menulis url panel admin hardcode', function () {
 
     $pola = '/(["\'])\/(superadmin|admin-kerjasama|admin-konten|admin-mitrakerjasama|admin)(?=[\/"\'])/';
 
+    // Impor modul route/aksi admin menarik URL admin ke bundel JS publik,
+    // walaupun tidak ada URL literal di berkas sumber. Ini yang dulu terjadi
+    // pada sidebar bawaan starter kit.
+    $polaImpor = '/(["\'])@\/(routes\/(superadmin|kerjasama|konten)|actions\/App\/Http\/Controllers\/Admin)/';
+
     $pelanggaran = [];
 
     $berkas = array_merge(
@@ -98,8 +96,34 @@ test('sumber view dan js tidak menulis url panel admin hardcode', function () {
         }
 
         foreach (File::lines($path) as $nomor => $baris) {
-            if (preg_match($pola, $baris) === 1) {
+            if (preg_match($pola, $baris) === 1 || preg_match($polaImpor, $baris) === 1) {
                 $pelanggaran[] = str_replace(base_path().DIRECTORY_SEPARATOR, '', $path).':'.($nomor + 1);
+            }
+        }
+    }
+
+    expect($pelanggaran)->toBe([]);
+});
+
+test('bundel js publik tidak memuat prefix panel admin', function () {
+    $aset = public_path('build'.DIRECTORY_SEPARATOR.'assets');
+
+    if (! is_dir($aset)) {
+        $this->markTestSkipped('Aset build belum ada; jalankan npm run build lebih dulu.');
+    }
+
+    $pelanggaran = [];
+
+    foreach (File::allFiles($aset) as $file) {
+        if (! in_array($file->getExtension(), ['js', 'css'], true)) {
+            continue;
+        }
+
+        $isi = File::get($file->getPathname());
+
+        foreach (prefixPanelAdmin() as $prefix) {
+            if (str_contains($isi, $prefix)) {
+                $pelanggaran[] = $file->getFilename().' memuat '.$prefix;
             }
         }
     }
@@ -156,6 +180,19 @@ test('prefix panel dari env acak tetap menghasilkan tautan yang benar', function
         expect($superadmin)->toContain('/'.$acak['SUPERADMIN_PATH'].'/inbox')
             ->toContain('/'.$acak['SUPERADMIN_PATH'].'/dokumen')
             ->toContain('/'.$acak['SUPERADMIN_PATH'].'/draf-proposal');
+
+        // Form dan tombol aksi (setujui/tolak) juga ikut prefix acak, bukan
+        // hanya tautan menu.
+        $inbox = $this->withSession(['admin_auth' => ['name' => 'Uji', 'role' => 'superadmin']])
+            ->get(route('superadmin.inbox'))
+            ->assertOk()
+            ->getContent();
+
+        // route() di Laravel menghasilkan URL penuh (APP_URL + path).
+        $base = config('app.url').'/'.$acak['SUPERADMIN_PATH'];
+        expect($inbox)->toContain('action="'.$base.'/inbox"')
+            ->toContain('"'.$base.'/inbox/__ID__/approve"')
+            ->toContain('"'.$base.'/inbox/__ID__/reject"');
 
         $kerjasama = $this->withSession(['admin_auth' => ['name' => 'Uji', 'role' => 'admin_kerjasama']])
             ->get(route('kerjasama.inbox'))
