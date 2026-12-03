@@ -1,17 +1,17 @@
 @extends('layouts.user')
-@section('title', 'Generator Draf Proposal AI')
+@section('title', 'Draf Proposal')
 
 @section('content')
 <div class="box">
-    <h2>Generator Draf Proposal Kerjasama Komdigi Berbasis AI</h2>
+    <h2>Draf Proposal Kerjasama Komdigi</h2>
     <div class="in">
         <p style="color:var(--text-muted);margin-bottom:16px;">
-            Sistem Kecerdasan Buatan (AI) Komdigi akan secara otomatis menyusun Draf Nota Kesepahaman dan Proposal Kerjasama sesuai standar regulasi Kementerian Komunikasi dan Digital RI.
+            Draf Nota Kesepahaman dan Proposal Kerjasama disusun sesuai standar regulasi Kementerian Komunikasi dan Digital RI.
         </p>
 
-        <!-- WIZARD FORM INPUT AI -->
-        <div id="form-ai-input" style="background:#f8fafc;border:1px solid var(--border-color);padding:18px;border-radius:var(--radius);margin-bottom:20px;">
-            <h3 style="color:var(--primary);font-size:15px;margin-bottom:12px;">Konfigurasi Parameter Proposal Kerjasama AI:</h3>
+        <!-- FORM INPUT DRAF -->
+        <div id="form-draf-input" style="background:#f8fafc;border:1px solid var(--border-color);padding:18px;border-radius:var(--radius);margin-bottom:20px;">
+            <h3 style="color:var(--primary);font-size:15px;margin-bottom:12px;">Konfigurasi Parameter Proposal Kerjasama:</h3>
 
             <div class="grid3" style="grid-template-columns: 1fr 1fr; gap:14px;">
                 <div class="row">
@@ -43,23 +43,23 @@
             </div>
 
             <button type="button" class="btn" id="btn-buat" style="padding:10px 20px;width:100%;">
-                Generate Draf Proposal Kerjasama AI Otomatis
+                Buat Draf Proposal Kerjasama
             </button>
         </div>
 
         <!-- PROGRESS STEPS INDICATOR -->
-        <div id="ai-loading" class="hide" style="text-align:center;padding:24px 16px;background: #FDFCF9;border:1px solid var(--border-color);border-radius:var(--radius);margin-bottom:20px;display:none;">
-            <h3 style="color:var(--primary);margin-bottom:6px;" id="ai-step-title">Sedang Mengolah Data dengan AI...</h3>
-            <p style="font-size:12px;color:var(--text-muted);" id="ai-step-desc">Menganalisis regulasi Komdigi dan menyusun pasal-pasal kemitraan...</p>
+        <div id="draf-loading" class="hide" style="text-align:center;padding:24px 16px;background: #FDFCF9;border:1px solid var(--border-color);border-radius:var(--radius);margin-bottom:20px;display:none;">
+            <h3 style="color:var(--primary);margin-bottom:6px;" id="draf-step-title">Sedang Menyusun Draf Proposal...</h3>
+            <p style="font-size:12px;color:var(--text-muted);" id="draf-step-desc">Menganalisis regulasi Komdigi dan menyusun pasal-pasal kemitraan...</p>
             <div class="progress-bar-bg" style="max-width:360px;margin:12px auto 0;">
-                <div id="ai-progress-fill" class="progress-bar-fill" style="width: 15%;"></div>
+                <div id="draf-progress-fill" class="progress-bar-fill" style="width: 15%;"></div>
             </div>
         </div>
 
         <!-- EDITOR & RESULT AREA -->
         <div id="area" class="hide" style="display:none;">
             <div style="background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;padding:10px 14px;border-radius:var(--radius);margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;">
-                <span>Draf Proposal Kerjasama AI berhasil dibuat sesuai standar Kementerian Komunikasi dan Digital RI. Anda dapat mengedit teks secara langsung.</span>
+                <span>Draf Proposal Kerjasama berhasil dibuat sesuai standar Kementerian Komunikasi dan Digital RI. Anda dapat mengedit teks secara langsung.</span>
             </div>
 
             <!-- TOOLBAR -->
@@ -89,12 +89,12 @@
 <script>
 (function () {
     var btn = document.getElementById('btn-buat'),
-        loading = document.getElementById('ai-loading'),
+        loading = document.getElementById('draf-loading'),
         area = document.getElementById('area'),
         ed = document.getElementById('editor'),
-        progressFill = document.getElementById('ai-progress-fill'),
-        stepTitle = document.getElementById('ai-step-title'),
-        stepDesc = document.getElementById('ai-step-desc');
+        progressFill = document.getElementById('draf-progress-fill'),
+        stepTitle = document.getElementById('draf-step-title'),
+        stepDesc = document.getElementById('draf-step-desc');
 
     btn.onclick = function () {
         btn.disabled = true;
@@ -186,7 +186,7 @@
 
     document.getElementById('btn-simpan').onclick = function () {
         var m = document.getElementById('msg');
-        m.textContent = 'Draf proposal AI tersimpan di akun Anda!';
+        m.textContent = 'Draf proposal tersimpan di akun Anda!';
         setTimeout(function () { m.textContent = ''; }, 3000);
     };
 })();
