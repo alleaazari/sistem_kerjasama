@@ -480,6 +480,32 @@ test('filter status benar saat digabung pencarian dan paginasi', function () {
     });
 });
 
+test('form pencarian membawa tab aktif dan URL diselaraskan tanpa reload', function () {
+    denganDataFitur3([PengajuanMasuk::path()], function () {
+        PengajuanMasuk::save([pengajuanUjiFitur3(1, 'Universitas Satu', 'Menunggu')]);
+
+        $tanpaFilter = $this->withSession(sesiFitur3('superadmin'))
+            ->get(route('superadmin.inbox'))
+            ->assertOk()
+            ->getContent();
+
+        // Input status selalu ada agar skrip bisa memperbaruinya saat tab diganti.
+        expect($tanpaFilter)->toContain('id="form-cari-inbox"')
+            ->toContain('name="status" value=""');
+
+        $denganFilter = $this->withSession(sesiFitur3('superadmin'))
+            ->get(route('superadmin.inbox', ['status' => 'menunggu']))
+            ->assertOk()
+            ->getContent();
+
+        expect($denganFilter)->toContain('name="status" value="menunggu"')
+            // Skrip: form & URL mengikuti tab yang terlihat, bukan status muat awal.
+            ->toContain("inputStatus.value = kunci === 'semua'")
+            ->toContain('window.history.replaceState')
+            ->toContain('data-hapus-cari');
+    });
+});
+
 test('data lama tanpa status tetap tampil tanpa error', function () {
     denganDataFitur3([PengajuanMasuk::path()], function () {
         $lama = pengajuanUjiFitur3(9, 'Mitra Lama', 'Menunggu');

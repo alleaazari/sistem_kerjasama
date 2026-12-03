@@ -74,6 +74,15 @@ class MitraController extends Controller
         $mitra = $this->mitra($request);
         $perpanjangan = PermohonanPerpanjangan::terbaruUntuk((string) $mitra['username']);
 
+        // Draf kerja sama terakhir yang sudah dikirim mitra: menentukan apakah
+        // instansi telah resmi bermitra (draf disetujui admin) dan apakah ada
+        // catatan revisi yang harus diperbaiki mitra.
+        $drafTerakhir = DrafMouMitra::statusTerakhirUntuk((string) $mitra['username']);
+        $bermitra = $drafTerakhir !== null
+            && (string) ($drafTerakhir['status'] ?? '') === DrafMouMitra::STATUS_DISETUJUI;
+        $perluRevisi = $drafTerakhir !== null
+            && (string) ($drafTerakhir['status'] ?? '') === DrafMouMitra::STATUS_PERLU_REVISI;
+
         // Pratinjau pengembang: hanya di dalam mode debug, tidak disimpan.
         $pratinjau = null;
         if (config('app.debug')) {
@@ -103,6 +112,9 @@ class MitraController extends Controller
             'status' => $status,
             'perpanjangan' => $perpanjangan,
             'pratinjau' => $pratinjau,
+            'drafTerakhir' => $drafTerakhir,
+            'bermitra' => $bermitra,
+            'perluRevisi' => $perluRevisi,
         ]);
     }
 

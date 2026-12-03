@@ -16,6 +16,35 @@
         Ringkasan masa berlaku kerja sama instansi Anda beserta pengajuan perpanjangan.
     </p>
 
+    {{-- Status kemitraan: Bermitra setelah draf disetujui admin; catatan revisi bila perlu diperbaiki. --}}
+    @if ($bermitra)
+        <div class="mitra-alert mitra-alert-success" role="status" data-anim="naik" data-kelompok="kepala">
+            <span>
+                Status kemitraan instansi Anda: <strong>Bermitra</strong>. Draf kerja sama telah
+                disetujui admin dan berkas masuk ke menu <a href="{{ route('mitra.mou') }}">Berkas</a>.
+            </span>
+        </div>
+    @elseif ($perluRevisi)
+        <div class="mitra-alert mitra-alert-warning" role="alert" data-anim="naik" data-kelompok="kepala">
+            <span>
+                Draf kerja sama Anda <strong>perlu revisi</strong>. Silakan perbaiki sesuai catatan admin di bawah,
+                lalu kirim ulang melalui menu <a href="{{ route('mitra.mou') }}">Berkas</a>.
+            </span>
+        </div>
+        @if ((string) ($drafTerakhir['catatan_revisi'] ?? '') !== '')
+            <div class="mitra-alert mitra-alert-info" role="alert" data-anim="naik" data-kelompok="kepala">
+                <p><b>Catatan revisi admin:</b> {{ $drafTerakhir['catatan_revisi'] }}</p>
+                <p class="field-help" style="margin:0;">
+                    Dicatati pada {{ \Illuminate\Support\Carbon::parse($drafTerakhir['diperbarui_pada'] ?? null)->translatedFormat('d F Y H:i') ?? $drafTerakhir['diperbarui_pada'] ?? '-' }}
+                    @if ((string) ($drafTerakhir['ditinjau_oleh'] ?? '') !== '')
+                        oleh {{ $drafTerakhir['ditinjau_oleh'] }}
+                    @endif
+                .
+                </p>
+            </div>
+        @endif
+    @endif
+
     {{-- Pengumuman: hanya pada kondisi Segera Berakhir / Berakhir. --}}
     {{-- Hasil keputusan admin atas permohonan perpanjangan. --}}
     @if ($menunggu)

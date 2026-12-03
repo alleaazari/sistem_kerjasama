@@ -2,18 +2,18 @@
 
 /*
 |--------------------------------------------------------------------------
-| Panel admin: Draf Proposal AI & Masa Aktif Mitra (dua halaman terpisah)
+| Panel admin: Draf Proposal & Masa Aktif Mitra (dua halaman terpisah)
 |--------------------------------------------------------------------------
 | Kedua halaman dipakai bersama Superadmin dan Admin Kerja Sama, sehingga
 | diuji lewat prefix masing-masing: /superadmin/* dan /admin-kerjasama/*.
 |
-| Penyimpanan mode demo: storage/app/draf_mitra.json dan
+| Penyimpanan mode demo: storage/app/draf_mou_mitra.json dan
 | storage/app/masa_aktif_mitra.json.
 */
 
 use App\Support\AdminAkses;
-use App\Support\DrafMitra;
 use App\Support\MasaAktifMitra;
+use App\Support\Mou\DrafMouMitra;
 use App\Support\StatusKerjasama;
 use Carbon\CarbonImmutable;
 
@@ -30,12 +30,12 @@ function awalan(string $role): string
 }
 
 beforeEach(function () {
-    @unlink(DrafMitra::path());
+    @unlink(DrafMouMitra::path());
     @unlink(MasaAktifMitra::path());
 });
 
 afterAll(function () {
-    @unlink(DrafMitra::path());
+    @unlink(DrafMouMitra::path());
     @unlink(MasaAktifMitra::path());
 });
 
@@ -45,7 +45,7 @@ test('halaman draf proposal dapat dibuka superadmin dan admin_kerjasama', functi
     $this->withSession(sesiAdmin($role))
         ->get(route(AdminAkses::nama($role).'.draf_proposal'))
         ->assertOk()
-        ->assertSee('Draf Proposal AI');
+        ->assertSee('Draf Proposal');
 })->with(['superadmin', 'admin_kerjasama']);
 
 test('halaman masa aktif dapat dibuka superadmin dan admin_kerjasama', function (string $role) {
@@ -88,37 +88,95 @@ test('pengajuan perubahan masa aktif ditolak untuk role developer', function () 
 
 // ---------------------------------------------------------------- draf proposal
 
+function simpanDrafUji(array $rows): void
+{
+    $dir = dirname(DrafMouMitra::path());
+    if (! is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+    file_put_contents(DrafMouMitra::path(), json_encode(array_values($rows), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
+}
+
 test('tabel draf proposal memuat kolom yang diminta saja', function () {
+    simpanDrafUji([
+        [
+            'id' => '11111111-1111-4111-8111-111111111111',
+            'pemilik' => 'user1',
+            'instansi' => 'Universitas Indonesia',
+            'jenis_berkas' => 'PKS',
+            'judul' => 'Magang DTS & Riset',
+            'status' => 'terkirim',
+            'tanggal_dikirim' => '2026-10-01',
+            'dibuat_pada' => '2026-10-01',
+            'blok' => [],
+        ],
+    ]);
+
     $html = $this->withSession(sesiAdmin())->get(route('superadmin.draf_proposal'))->assertOk()->getContent();
 
     // Periksa isi tabel saja, bukan seluruh halaman (sidebar memuat menu lain).
     preg_match('#<table class="data-table".*?</table>#s', $html, $tabel);
     expect($tabel[0] ?? '')->not->toBe('');
 
-    expect($tabel[0])->toContain('Instansi Mitra')
-        ->toContain('Judul Kemitraan')
-        ->toContain('Tanggal Pembuatan')
-        ->toContain('Unduh Draf')
+    expect($tabel[0])->toContain('Nama Mitra')
+        ->toContain('Jenis Berkas')
+        ->toContain('Judul')
+        ->toContain('Tanggal Dibuat/Dikirim')
+        ->toContain('Status')
+        ->toContain('Tinjau')
+        ->toContain('Universitas Indonesia')
+        ->toContain('Terkirim')
+        ->not->toContain('Unduh Draf')
+        ->not->toContain('AI')
         ->not->toContain('Masa Aktif')
-        ->not->toContain('Tanggal Berakhir')
         ->not->toContain('Atur Masa Aktif');
 });
 
-test('unduhan dimatikan selama berkas draf belum tersedia', function () {
+test('halaman draf proposal tidak memuat istilah AI', function () {
     $this->withSession(sesiAdmin())->get(route('superadmin.draf_proposal'))
         ->assertOk()
-        ->assertSee('title="Menunggu backend: berkas draf belum tersedia"', false);
+        ->assertDontSee('AI')
+        ->assertDontSee('Draf Proposal AI')
+        ->assertDontSee('Generator Draf Proposal');
 });
 
-test('pencarian draf menyaring berdasarkan instansi atau judul', function () {
+test('pencarian draf menyaring berdasarkan nama mitra atau judul', function () {
+    simpanDrafUji([
+        [
+            'id' => '11111111-1111-4111-8111-111111111111',
+            'pemilik' => 'user1',
+            'instansi' => 'Universitas Indonesia',
+            'jenis_berkas' => 'PKS',
+            'judul' => 'Magang DTS & Riset AI',
+            'status' => 'terkirim',
+            'tanggal_dikirim' => '2026-10-01',
+            'dibuat_pada' => '2026-10-01',
+            'blok' => [],
+        ],
+        [
+            'id' => '22222222-2222-4222-8222-222222222222',
+            'pemilik' => 'user2',
+            'instansi' => 'Pemerintah Provinsi Jawa Barat',
+            'jenis_berkas' => 'MoU',
+            'judul' => 'Literasi Digital',
+            'status' => 'terkirim',
+            'tanggal_dikirim' => '2026-10-02',
+            'dibuat_pada' => '2026-10-02',
+            'blok' => [],
+        ],
+    ]);
+
     $this->withSession(sesiAdmin())
         ->get(route('superadmin.draf_proposal', ['q' => 'Universitas']))
         ->assertOk()
         ->assertSee('Universitas Indonesia')
+        ->assertSee('Magang DTS & Riset AI')
         ->assertDontSee('Pemerintah Provinsi Jawa Barat');
 });
 
 test('pencarian tanpa hasil menampilkan keadaan kosong yang jelas', function () {
+    simpanDrafUji([]);
+
     $this->withSession(sesiAdmin())
         ->get(route('superadmin.draf_proposal', ['q' => 'tidak-ada-yang-cocok']))
         ->assertOk()
@@ -126,16 +184,9 @@ test('pencarian tanpa hasil menampilkan keadaan kosong yang jelas', function () 
 });
 
 test('nomor halaman di luar jangkauan dijepit ke halaman terakhir', function () {
-    $hasil = DrafMitra::halaman(DrafMitra::all(), 99);
+    $hasil = DrafMouMitra::halaman(DrafMouMitra::pengajuan(), 99);
 
-    expect($hasil['halaman'])->toBe($hasil['halaman_akhir'])
-        ->and($hasil['data'])->not->toBeEmpty();
-});
-
-test('unduhan lewat UUID palsu dijawab 404', function () {
-    $this->withSession(sesiAdmin())
-        ->get(route('superadmin.draf_proposal.unduh', 'bukan-uuid'))
-        ->assertNotFound();
+    expect($hasil['halaman'])->toBe($hasil['halaman_akhir']);
 });
 
 // ---------------------------------------------------------------- masa aktif

@@ -152,6 +152,10 @@
                 <div class="note-box note-box-success" role="status">{{ session('ok') }}</div>
             @endif
 
+            @if (session('toast'))
+                <div class="note-box note-box-success" role="status">{{ session('toast') }}</div>
+            @endif
+
             @if (session('error'))
                 <div class="note-box note-box-danger" role="alert">{{ session('error') }}</div>
             @endif

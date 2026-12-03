@@ -8,14 +8,15 @@ use Illuminate\Support\Str;
 /**
  * Arsip dokumen kerja sama mitra (mode demo).
  *
- * Halaman Dokumen baru menampilkan rangka tabel; berkas fisik dan aksi
- * unduh/pratinjau dikerjakan pada fitur berikutnya. Data contoh disimpan di
- * storage/app/dokumen_mitra.json dengan pola yang sama seperti masa aktif.
+ * Halaman Dokumen menampilkan arsip berkas kerja sama yang sudah disetujui.
+ * Baris dibuat otomatis saat admin menyetujui draf (lihat
+ * AdminMitraController::setujui); data contoh lama tetap ditampilkan agar
+ * arsip yang sudah ada tidak hilang.
  *
  * TODO-BACKEND: ganti dengan model + tabel `dokumen` (kolom: uuid, mitra_id,
- * instansi, jenis_berkas, tanggal_disetujui, berkas_path, berkas_nama_asli,
- * status). Berkas wajib disimpan di disk privat dan diunduh lewat controller
- * ber-otorisasi (Policy), bukan URL langsung.
+ * instansi, jenis_berkas, tanggal_disetujui, draf_id, berkas_path,
+ * berkas_nama_asli, status). Berkas wajib disimpan di disk privat dan diunduh
+ * lewat controller ber-otorisasi (Policy), bukan URL langsung.
  */
 final class DokumenMitra
 {
@@ -43,6 +44,60 @@ final class DokumenMitra
         $data = json_decode((string) file_get_contents(self::path()), true);
 
         return is_array($data) ? array_values(array_filter($data, 'is_array')) : [];
+    }
+
+    /**
+     * Satu baris dokumen menurut UUID. Null bila tidak ada.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function cariUuid(string $uuid): ?array
+    {
+        foreach (self::all() as $row) {
+            if (($row['uuid'] ?? null) === $uuid) {
+                return $row;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Catat dokumen baru hasil persetujuan draf. UUID selalu dibuat server
+     * (tidak pernah dari klien) dan referensi draf disimpan untuk pratinjau.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<string, mixed>
+     */
+    public static function tambah(array $row): array
+    {
+        $baris = $row;
+        $baris['uuid'] = (string) Str::uuid();
+        $baris['instansi'] = Str::limit(trim(strip_tags((string) ($baris['instansi'] ?? ''))), 255, '');
+        $jenis = $baris['jenis_berkas'] ?? null;
+        $baris['jenis_berkas'] = is_string($jenis) && $jenis !== '' ? $jenis : null;
+        $tanggal = $baris['tanggal_disetujui'] ?? null;
+        $baris['tanggal_disetujui'] = is_string($tanggal) && $tanggal !== '' ? $tanggal : null;
+        $drafId = $baris['draf_id'] ?? null;
+        $baris['draf_id'] = is_string($drafId) && $drafId !== '' ? $drafId : null;
+
+        $rows = self::all();
+        $rows[] = $baris;
+        self::simpan($rows);
+
+        return $baris;
+    }
+
+    /** True bila draf ini sudah pernah dicatat sebagai dokumen. */
+    public static function sudahAdaDraf(string $drafId): bool
+    {
+        foreach (self::all() as $row) {
+            if (($row['draf_id'] ?? null) === $drafId) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

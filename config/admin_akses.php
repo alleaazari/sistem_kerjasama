@@ -23,10 +23,10 @@
 | peran otomatis 404, bukan hanya disembunyikan dari menu.
 |
 | Matriks yang berlaku (lihat dokumentasi fase):
-|   Superadmin      : dashboard, inbox + setuju/tolak, dokumen, draf + unduh,
-|                     masa aktif + atur, profil/visi misi, artikel, galeri,
-|                     aktivitas, pengguna
-|   Admin Kerja Sama: inbox + setuju/tolak, dokumen, draf + unduh,
+|   Superadmin      : dashboard, inbox + setuju/tolak, dokumen, draf + setujui/
+|                     revisi, masa aktif + atur, profil/visi misi, artikel,
+|                     galeri, aktivitas, pengguna
+|   Admin Kerja Sama: inbox + setuju/tolak, dokumen, draf + setujui/revisi,
 |                     masa aktif + atur (setelah login langsung ke inbox,
 |                     tanpa dashboard)
 |   Admin Konten    : dashboard data mitra diterima (baca-saja), profil/visi
@@ -85,10 +85,9 @@ return [
 
         'draf' => [
             'route' => 'draf_proposal',
-            'label' => 'Draf Proposal AI',
+            'label' => 'Draf Proposal',
             'section' => 'kerja',
             'ikon' => 'draf',
-            'badge' => 'AI',
         ],
 
         'masa_aktif' => [
@@ -165,7 +164,8 @@ return [
     'aksi' => [
         'inbox.approve' => 'Menyetujui pengajuan',
         'inbox.reject' => 'Menolak pengajuan',
-        'draf_proposal.unduh' => 'Mengunduh draf proposal',
+        'draf_proposal.setujui' => 'Menyetujui draf proposal',
+        'draf_proposal.revisi' => 'Meminta revisi draf proposal',
         'masa_aktif.atur' => 'Mengubah masa aktif',
         'template_mou.update' => 'Menyimpan template Berkas',
         'template_mou.reset' => 'Mengembalikan template Berkas ke bawaan',
@@ -213,7 +213,7 @@ return [
                 'dashboard',
                 'inbox', 'inbox.approve', 'inbox.reject',
                 'dokumen',
-                'draf', 'draf_proposal.unduh',
+                'draf', 'draf_proposal.setujui', 'draf_proposal.revisi',
                 'masa_aktif', 'masa_aktif.atur',
                 'aktivitas',
                 'tentang', 'artikel', 'galeri',
@@ -235,11 +235,11 @@ return [
             'beranda' => 'inbox',
             // Tiga halaman kerja sama. Dashboard & konten bukan miliknya.
             // Seperti Superadmin, peran ini mengelola pengajuan mitra:
-            // menyetujui, menolak (surat resmi + WhatsApp), dan mengunduh draf.
+            // menyetujui, menolak, serta meninjau draf (setujui/revisi).
             'kemampuan' => [
                 'inbox', 'inbox.approve', 'inbox.reject',
                 'dokumen',
-                'draf', 'draf_proposal.unduh',
+                'draf', 'draf_proposal.setujui', 'draf_proposal.revisi',
                 'masa_aktif', 'masa_aktif.atur',
             ],
             'akun' => [

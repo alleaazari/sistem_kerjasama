@@ -42,6 +42,20 @@
                 </tr>
             </thead>
             <tbody>
+                {{-- Kerangka muat: tampil saat berpindah halaman/mencari. --}}
+                <tr class="baris-skeleton" hidden aria-hidden="true">
+                    <td><span class="skeleton skeleton-wide"></span></td>
+                    <td><span class="skeleton skeleton-wide"></span></td>
+                    <td><span class="skeleton"></span></td>
+                    <td><span class="skeleton"></span></td>
+                    <td><span class="skeleton"></span></td>
+                </tr>
+                <tr class="baris-error" hidden>
+                    <td colspan="5" class="cell-empty" role="alert">
+                        <span class="teks-error">Daftar dokumen gagal dimuat.</span>
+                        <br><button type="button" class="btn btn2 btn-s" data-ulang>Muat ulang</button>
+                    </td>
+                </tr>
                 @forelse ($rows as $r)
                 <tr>
                     <td><b class="cell-strong">{{ $r['instansi'] ?? '-' }}</b></td>
@@ -50,9 +64,15 @@
                     <td><span class="badge badge-success">{{ $r['status_label'] }}</span></td>
                     <td>
                         <div class="table-actions">
-                            {{-- Fitur 4: tombol diaktifkan saat berkas tersimpan di disk privat. --}}
+                            {{-- Lihat: pratinjau dokumen disetujui dengan CSS cetak. --}}
+                            <a href="{{ route(\App\Support\AdminAkses::awalanRouteSesi().'.dokumen.lihat', $r['uuid']) }}"
+                               class="btn btn2 btn-s">Lihat</a>
+
+                            {{-- Unduh: diaktifkan saat berkas tersimpan di disk privat (fitur selanjutnya). --}}
+                            {{-- TODO-BACKEND: simpan berkas di disk privat, unduh lewat controller ber-otorisasi. --}}
                             <button type="button" class="btn btn2 btn-s" disabled
-                                    title="Menunggu fitur 4: berkas belum dapat diunduh">Unduh Berkas</button>
+                                    title="Menunggu backend: berkas belum dapat diunduh"
+                                    aria-disabled="true">Unduh Berkas</button>
                         </div>
                     </td>
                 </tr>
@@ -92,4 +112,41 @@
     </div>
     @endif
 </div>
+
+<script>
+// Keadaan muat: kerangka saat halaman ditinggal lewat pencarian/paginasi,
+// dipulihkan bila halaman kembali dari cache peramban.
+(function () {
+    var kerangka = document.querySelector('.baris-skeleton');
+    var galat = document.querySelector('.baris-error');
+    var isi = document.querySelectorAll('tbody tr:not(.baris-skeleton):not(.baris-error)');
+
+    function tampilkanKerangka() {
+        if (!kerangka) return;
+        if (galat) galat.hidden = true;
+        isi.forEach(function (tr) { tr.hidden = true; });
+        kerangka.hidden = false;
+        kerangka.setAttribute('aria-hidden', 'false');
+    }
+
+    function sembunyikanKerangka() {
+        if (!kerangka) return;
+        kerangka.hidden = true;
+        kerangka.setAttribute('aria-hidden', 'true');
+        isi.forEach(function (tr) { tr.hidden = false; });
+    }
+
+    document.querySelectorAll('form[role="search"], .pagination-nav a').forEach(function (el) {
+        el.addEventListener('submit', tampilkanKerangka);
+        el.addEventListener('click', tampilkanKerangka);
+    });
+
+    window.addEventListener('pageshow', sembunyikanKerangka);
+
+    var ulang = document.querySelector('[data-ulang]');
+    if (ulang) {
+        ulang.addEventListener('click', function () { window.location.reload(); });
+    }
+})();
+</script>
 @endsection

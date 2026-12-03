@@ -54,10 +54,10 @@
 
     {{-- Pencarian: tetap di server agar hasil & hitungan tab selalu akurat. --}}
     <div class="panel-body">
-        <form method="GET" action="{{ route($awalan.'.inbox') }}" class="panel-toolbar" role="search">
-            @if ($statusAktif !== \App\Support\StatusPengajuan::SEMUA)
-                <input type="hidden" name="status" value="{{ $statusAktif }}">
-            @endif
+        <form method="GET" action="{{ route($awalan.'.inbox') }}" class="panel-toolbar" role="search" id="form-cari-inbox">
+            {{-- Nilai diperbarui skrip saat tab diganti, agar pencarian membawa
+                 filter yang sedang terlihat (bukan status dari muat halaman). --}}
+            <input type="hidden" name="status" value="{{ $statusAktif !== \App\Support\StatusPengajuan::SEMUA ? $statusAktif : '' }}">
             <div class="row">
                 <label for="q">Cari instansi, organisasi, PIC, atau email</label>
                 <input type="text" id="q" name="q" value="{{ $kata }}" maxlength="100"
@@ -66,7 +66,7 @@
             <div class="form-actions">
                 <button type="submit" class="btn btn-s">Cari</button>
                 @if ($kata !== '')
-                    <a href="{{ route($awalan.'.inbox', $statusAktif !== \App\Support\StatusPengajuan::SEMUA ? ['status' => $statusAktif] : []) }}" class="btn btn2 btn-s">Hapus pencarian</a>
+                    <a href="{{ route($awalan.'.inbox', $statusAktif !== \App\Support\StatusPengajuan::SEMUA ? ['status' => $statusAktif] : []) }}" class="btn btn2 btn-s" data-hapus-cari>Hapus pencarian</a>
                 @endif
             </div>
         </form>
@@ -414,6 +414,21 @@ function modalClose() {
 
         if (kosong) kosong.hidden = daftar.length !== 0;
 
+        // Samakan parameter URL dengan tampilan (tanpa reload) supaya muat ulang
+        // dan tombol kembali mempertahankan tab & halaman yang sedang dilihat.
+        if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', alamat(halaman));
+        }
+
+        // Tautan "Hapus pencarian" tetap membawa tab yang sedang aktif.
+        var hapusCari = document.querySelector('[data-hapus-cari]');
+        if (hapusCari) {
+            var parameterReset = new URLSearchParams();
+            if (status !== 'semua') parameterReset.set('status', status);
+            var kueriReset = parameterReset.toString();
+            hapusCari.setAttribute('href', window.location.pathname + (kueriReset ? '?' + kueriReset : ''));
+        }
+
         if (nav) {
             nav.hidden = akhir <= 1;
             if (info) {
@@ -441,6 +456,11 @@ function modalClose() {
             t.tabIndex = aktif ? 0 : -1;
         });
         if (panel) panel.setAttribute('aria-labelledby', 'tab-' + kunci);
+
+        // Form pencarian harus mengirim tab yang terlihat, bukan status lama.
+        var inputStatus = document.querySelector('#form-cari-inbox input[name="status"]');
+        if (inputStatus) inputStatus.value = kunci === 'semua' ? '' : kunci;
+
         gambar();
     }
 

@@ -111,14 +111,15 @@ test('peran tanpa kemampuan ditolak di route panel, bukan hanya disembunyikan', 
 test('kontrak matriks: superadmin semua, admin kerja sama tiga halaman kerja, admin konten hanya dashboard konten + konten portal', function () {
     expect(AdminAkses::kemampuan('superadmin'))->toContain(
         'dashboard', 'inbox', 'inbox.approve', 'inbox.reject',
-        'draf', 'draf_proposal.unduh', 'masa_aktif', 'masa_aktif.atur',
+        'draf', 'draf_proposal.setujui', 'draf_proposal.revisi',
+        'masa_aktif', 'masa_aktif.atur',
         'tentang', 'artikel', 'galeri', 'aktivitas', 'pengguna'
     )->not->toContain('uji_email');
 
     expect(AdminAkses::kemampuan('admin_kerjasama'))->toBe([
         'inbox', 'inbox.approve', 'inbox.reject',
         'dokumen',
-        'draf', 'draf_proposal.unduh',
+        'draf', 'draf_proposal.setujui', 'draf_proposal.revisi',
         'masa_aktif', 'masa_aktif.atur',
     ]);
 
@@ -178,7 +179,8 @@ test('admin kerja sama tetap tidak bisa menyentuh route superadmin lewat URL khu
 test('admin kerja sama tetap boleh mengubah masa aktif dan mengunduh draf', function () {
     // Aksi yang memang miliknya tidak boleh ikut tertutup.
     expect(AdminAkses::boleh('admin_kerjasama', 'masa_aktif.atur'))->toBeTrue()
-        ->and(AdminAkses::boleh('admin_kerjasama', 'draf_proposal.unduh'))->toBeTrue();
+        ->and(AdminAkses::boleh('admin_kerjasama', 'draf_proposal.setujui'))->toBeTrue()
+        ->and(AdminAkses::boleh('admin_kerjasama', 'draf_proposal.revisi'))->toBeTrue();
 });
 
 test('setelah login admin kerja sama langsung masuk halaman sendiri, bukan dashboard', function () {

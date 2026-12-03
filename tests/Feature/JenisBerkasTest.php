@@ -13,6 +13,7 @@
 use App\Support\DrafMitra;
 use App\Support\JenisBerkas;
 use App\Support\MasaAktifMitra;
+use App\Support\Mou\DrafMouMitra;
 use App\Support\Mou\StrukturTemplateMou;
 use App\Support\PengajuanMasuk;
 use Illuminate\Support\Facades\Blade;
@@ -131,7 +132,7 @@ test('pengajuan mewajibkan jenis berkas', function () {
 // --------------------------------------------------------------------- badge
 
 test('badge jenis berkas tampil di tabel inbox, draf proposal, dan masa aktif', function () {
-    denganDataDemo([PengajuanMasuk::path(), DrafMitra::path(), MasaAktifMitra::path()], function () {
+    denganDataDemo([PengajuanMasuk::path(), DrafMitra::path(), MasaAktifMitra::path(), DrafMouMitra::path()], function () {
         PengajuanMasuk::save([[
             'id' => 1,
             'instansi' => 'Universitas Berkas',
@@ -149,11 +150,27 @@ test('badge jenis berkas tampil di tabel inbox, draf proposal, dan masa aktif', 
         $inbox->assertSee('badge-berkas--ungu', false);
         expect($inbox->getContent())->toContain('class="badge-berkas badge-berkas--ungu">PKS</span>');
 
-        // Draf proposal & masa aktif: seed bawaan tidak punya jenis berkas.
+        // Draf proposal: draf tanpa jenis_berkas tampil badge "-" (data lama).
+        DrafMouMitra::semua(); // memastikan berkas ada
+        file_put_contents(DrafMouMitra::path(), json_encode([
+            [
+                'id' => '11111111-1111-4111-8111-111111111111',
+                'pemilik' => 'user1',
+                'instansi' => 'Universitas Indonesia',
+                'jenis_berkas' => null,
+                'judul' => 'Magang DTS',
+                'status' => 'terkirim',
+                'tanggal_dikirim' => '2026-10-01',
+                'dibuat_pada' => '2026-10-01',
+                'blok' => [],
+            ],
+        ], JSON_PRETTY_PRINT));
+
         $draf = $this->withSession(sesiAdminBerkas())->get('/superadmin/draf-proposal');
         $draf->assertOk();
         expect($draf->getContent())->toContain('badge-berkas-kosong');
 
+        // Masa aktif: seed bawaan tidak punya jenis berkas.
         $masa = $this->withSession(sesiAdminBerkas())->get('/superadmin/masa-aktif');
         $masa->assertOk();
         expect($masa->getContent())->toContain('badge-berkas-kosong');
@@ -181,11 +198,26 @@ test('data lama tanpa jenis berkas tampil "-" tanpa error', function () {
 });
 
 test('badge jenis berkas ikut tampil di draf proposal, masa aktif, dan dashboard mitra', function () {
-    denganDataDemo([PengajuanMasuk::path(), DrafMitra::path(), MasaAktifMitra::path()], function () {
+    denganDataDemo([PengajuanMasuk::path(), DrafMitra::path(), MasaAktifMitra::path(), DrafMouMitra::path()], function () {
         $pengajuan = PengajuanMasuk::all();
         $pengajuan[0]['jenis_berkas'] = 'PKS';
         $pengajuan[0]['status'] = 'Disetujui';
         PengajuanMasuk::save($pengajuan);
+
+        // Draf proposal tanpa jenis_berkas tampil badge "-".
+        file_put_contents(DrafMouMitra::path(), json_encode([
+            [
+                'id' => '11111111-1111-4111-8111-111111111111',
+                'pemilik' => 'user1',
+                'instansi' => 'Universitas Indonesia',
+                'jenis_berkas' => null,
+                'judul' => 'Magang DTS',
+                'status' => 'terkirim',
+                'tanggal_dikirim' => '2026-10-01',
+                'dibuat_pada' => '2026-10-01',
+                'blok' => [],
+            ],
+        ], JSON_PRETTY_PRINT));
 
         foreach (['/superadmin/draf-proposal', '/superadmin/masa-aktif'] as $uri) {
             $response = $this->withSession(sesiAdminBerkas())->get($uri);

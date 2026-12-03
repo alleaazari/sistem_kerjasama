@@ -1405,3 +1405,146 @@ DIUBAH
 ### Langkah berikutnya
 - Fitur 4: isi halaman Dokumen (unggah, simpan di disk privat, unduh
   ber-otorisasi, pratinjau) serta penyesuaian kolom bila diperlukan.
+
+### Audit Fitur 3 (pasca-selesai)
+
+Diverifikasi ulang dengan test sementara (dihapus setelah audit), cek HTML
+nyata per peran, dan pengukuran layout 390 px di Chrome headless.
+
+Temuan yang **diperbaiki**:
+- `resources/views/admin/inbox.blade.php` — input status pada form pencarian
+  hanya dirender bila halaman dimuat dengan `?status=`; setelah tab diganti
+  lewat JS, submit pencarian memakai status lama. Kini input selalu ada dan
+  nilainya diselaraskan skrip.
+- `resources/views/admin/inbox.blade.php` — tab/paginasi sisi klien tidak
+  memperbarui URL dan tautan "Hapus pencarian" tidak membawa tab aktif,
+  sehingga muat ulang/tombol kembali kehilangan filter. Kini `replaceState`
+  + `href` tautan ikut diselaraskan.
+- `tests/Feature/Fitur3AdminTest.php` — test penjaga untuk kedua perilaku di
+  atas.
+
+Temuan **dibiarkan** (dicatat, bukan bug fungsional):
+- Label campur bahasa "Pending"/"Approved"/"Ditolak" (sesuai brief, menunggu
+  keputusan user).
+- Baris dengan status tak dikenal tetap tampil dengan badge teks asli, tetapi
+  tidak masuk hitungan tab mana pun (hanya "Semua"); data saat ini tidak
+  memuat status seperti itu.
+- `npm run types:check` masih gagal pada berkas Wayfinder hasil generate
+  (di-`gitignore`) dan 3 komponen starter kit tak terpakai — pra-eksisting.
+- Tidak ada skrip `npm run lint`; `npm run check` gagal pada berkas non-JS
+  pra-eksisting (`README.md`, `public/assets/user/css/login.css`).
+
+---
+
+## Fitur 4 — Tinjau Draf Proposal: Setujui, Revisi, dan Halaman Dokumen (SELESAI)
+
+Branch kerja: `feat/fase-1-berkas` (HEAD `aa08fe4`). Commit:
+`feat(draf): review approve dan revisi, halaman dokumen`.
+
+### Ringkasan
+Admin review flow untuk Draf Proposal (setujui / minta revisi), draft yang
+disetujui melengkapi halaman Dokumen, dan mitra melihat status "Bermitra" +
+catatan revisi di dashboard. Tidak ada kata "AI" yang terlihat di mana pun
+(page title, menu, button, breadcrumb, `<title>`).
+
+### Perubahan inti
+1. **Halaman Daftar Draf (`resources/views/admin/draf_proposal.blade.php`):** tulis ulang
+   dengan kolom Nama Mitra, Jenis Berkas (badge `badge-berkas`), Judul,
+   Tanggal Dibuat/Dikirim, Status (badge)`, dan aksi "Tinjau". Pencarian +
+   paginasi dipertahankan; kerangka muat (skeleton) saat pindah halaman.
+2. **Halaman Tinjau (`resources/views/admin/draf_tinjau.blade.php`):** data draf +
+   catatan revisi, pratinjau dokumen resmi via `user.partials.mou-dokumen`, dan
+   dua modal lokal (tanpa CDN): konfirmasi Setujui (CSRF) dan Minta Revisi
+   (catatan wajib, max 500 karakter, counter JS). Aksi hanya pada status
+   `terkirim`; sudah disetujui/perlu revisi tidak dapat diproses ulang.
+3. **Halaman Dokumen (`resources/views/admin/dokumen.blade.php`):** Nama Mitra,
+   Jenis Berkas badge, Tanggal Disetujui, tombol "Lihat" ke `dokumen.lihat`,
+   dan "Unduh Berkas" nonaktif + tooltip "Menunggu backend" + `// TODO-BACKEND`
+   (tanpa library baru).
+4. **Halaman Pratinjau Dokumen (`resources/views/admin/dokumen_lihat.blade.php`):**
+   print CSS (`@media print` sembunyikan sidebar/topbar/bilah cetak), tombol
+   Cetak/Simpan PDF, fallback bila tidak ada referensi draf.
+5. **Sisi mitra:** `MitraController::status` sekarang menyisipkan
+   `DrafMouMitra::statusTerakhirUntuk()`, sehingga `user/status.blade.php`
+   menunjukkan "Bermitra" atau catatan revisi; `user/mou-buat-lihat.blade.php`
+   menampilkan label status via `DrafMouMitra::labelStatus()` + catatan revisi.
+
+### File
+DIBUAT
+- `resources/views/admin/draf_tinjau.blade.php` — pratinjau + modal setujui/revisi.
+- `resources/views/admin/dokumen_lihat.blade.php` — pratinjau dokumen + print CSS.
+- `tests/Feature/Fitur4DrafReviewTest.php` — 18 test (88 assertion).
+
+DIUBAH
+- `resources/views/admin/draf_proposal.blade.php` — kolom baru, tidak ada "AI".
+- `resources/views/admin/dokumen.blade.php` — Lihat unduh-dinonaktifkan.
+- `resources/views/user/status.blade.php` — alert Bermitra + catatan revisi.
+- `resources/views/user/mou-buat-lihat.blade.php` — label status + catatan revisi.
+- `public/assets/user/css/mitra.css` — class `.mitra-alert-info`.
+- `app/Http/Controllers/MitraController.php` — `status()` tambah drafTerakhir/bermitra/perluRevisi.
+- `app/Support/Mou/DrafMouMitra.php` — PHPDoc tipe pada `tanggalKirim()` (PHPStan).
+- `tests/Feature/AdminDrafMasaAktifTest.php` — `DrafMitra` → `DrafMouMitra`, kolom baru, tidak ada "AI".
+- `tests/Feature/JenisBerkasTest.php` — sertakan `DrafMouMitra::path()` di denganDataDemo.
+- `tests/Feature/Auth/MatriksAksesTest.php` — aksi `draf_proposal.setujui`/`revisi` pada matriks.
+
+DIHAPUS
+- `resources/views/admin/draf_proposal.blade.php` lama (diganti tulis ulang ke atas).
+
+### Keamanan (bagian 5)
+- [x] Hanya `superadmin` & `admin_kerjasama`; `admin_only` middleware 404 untuk peran
+  lain dan lintas prefix (`Fitur4DrafReviewTest`).
+- [x] Draft hanya diproses bila status `terkirim`; ganda ditolak; tidak ada duplikasi
+  Dokumen (`ubahStatusTinjau`, `DrafMouMitra`).
+- [x] Catatan revisi wajib, max 500 karakter (`MintaRevisiDrafRequest`), tag dibuang
+  (`strip_tags`), output di-escape Blade; payload `<script>` tidak muncul mentah di HTML.
+- [x] UUID route key (`whereUuid`) di semua route draf/dokumen; BOLA/IDOR dicegah.
+- [x] Rate limiter `draf-review` (20/menit per nama admin + IP) pada setujui & revisi.
+- [x] CSRF pada semua form modal; kesan aktivitas `draf_proposal.setujui`/`revisi`
+  (aktor, waktu, target, role) via `LogAktivitas`.
+- [x] Setujui membuat entri `DokumenMitra` (`draf_id` referensi); mitra `Bermitra`.
+- [x] Tidak ada kata "AI" terlihat (grep `AI`/`Draf Proposal AI`/`Generator` → nol di view yang diubah).
+
+### Pengecekan
+- `php artisan test --without-tty` → **500 test, 500 lolos** (3157 assertion).
+- `vendor/bin/pint --test` → passed.
+- `vendor/bin/phpstan analyse` → passed, 0 error.
+- `npm run build` → berhasil.
+- `npm run types:check` → 48 error pra-eksisting (Wayfinder generate + starter kit),
+  tidak ada dari berkas fase ini.
+
+### Perbaikan terakhir (demo siap)
+- `resources/views/layouts/admin.blade.php`: render `session('toast')` agar toast
+  persetujuan draf ("Draf disetujui! ...") tampil saat redirect kembali ke daftar draf.
+- `resources/views/admin/draf_tinjau.blade.php`: tombol Konfirmasi berlabel
+  "Approve (Setujui)" sesuai spesifikasi; modal konfirmasi lokal tanpa CDN.
+- Semua 18 test Fitur4DrafReviewTest, 500 test seluruhnya, pint, dan phpstan (0 error)
+  lolos setelah perbaikan.
+
+### Keamanan (bagian 5) — semua terpenuhi & diuji
+- [x] Hanya superadmin & admin_kerjasama; admin_konten/developer/mitra ditolak 404
+      (Fitur4DrafReviewTest).
+- [x] Draf akan diproses hanya bila status `terkirim`; approve kedua ditolak tanpa
+      duplikasi Dokumen; UUID route key (`whereUuid`) di semua route draf/dokumen.
+- [x] Catatan revisi wajib, maks 500 karakter, `strip_tags`, output di-escape Blade;
+      payload `<script>` tidak muncul mentah di HTML.
+- [x] Rate limiter `draf-review` (20/menit per nama admin + IP) pada setujui & revisi.
+- [x] CSRF pada semua form modal; LogAktivitas mencatat aktor/role/waktu/target
+      (draf_proposal.setujui / draf_proposal.revisi).
+- [x] Setujui membuat entri DokumenMitra (referensi draf) + mitra Bermitra.
+- [x] Tanpa kata "AI" pada teks tampil (judul/ menu / tombol / breadcrumb / `<title>`).
+
+### Pengecekan (AGENTS.md bagian 7)
+- php artisan test: 500 lolos / 3157 assertion.
+- vendor/bin/pint --test: passed.
+- vendor/bin/phpstan analyse: 0 error.
+- npm run build: berhasil.
+
+### Menunggu konfirmasi user
+- Prefix route `kerjasama.dokumen` vs `admin_kerjasama.dokumen` belum dikonfirmasi
+  (diikuti konvensi existing).
+- Sesuai AGENTS.md bagian 4 butir 8, konfirmasi apakah akun mitra baru wajib mengganti
+  password saat login pertama (belum relevan fitur 4, dicatat lanjutan).
+
+### Langkah berikutnya
+- Menunggu perintah "Lanjut" untuk fase berikutnya (belum ditentukan; jangan menambahkan
+  fitur di luar spesifikasi).

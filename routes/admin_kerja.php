@@ -19,7 +19,8 @@ use Illuminate\Support\Facades\Route;
 | kerjasama.inbox, ...).
 |
 | TODO-BACKEND: data masih di berkas JSON (App\Support\PengajuanMasuk,
-| App\Support\DrafMitra, App\Support\MasaAktifMitra), belum tabel database.
+| App\Support\Mou\DrafMouMitra, App\Support\DokumenMitra,
+| App\Support\MasaAktifMitra), belum tabel database.
 */
 
 /** Middleware untuk satu kemampuan/aksi menurut config/admin_akses.php. */
@@ -41,21 +42,35 @@ Route::middleware($hanya('inbox.reject'))->group(function () {
 });
 
 // ---------------- DOKUMEN KERJA SAMA ----------------
-// Rangka arsip dokumen (fitur 4 mengisi berkas & aksinya). Satu route dipakai
-// dua peran; middleware menentukan siapa yang benar-benar boleh membuka.
+// Arsip dokumen yang lahir dari persetujuan draf. Satu route dipakai dua
+// peran; middleware menentukan siapa yang benar-benar boleh membuka.
 Route::middleware($hanya('dokumen'))->group(function () {
     Route::get('/dokumen', [AdminDokumenController::class, 'indeks'])->name('dokumen');
+    Route::get('/dokumen/{uuid}', [AdminDokumenController::class, 'lihat'])
+        ->whereUuid('uuid')
+        ->name('dokumen.lihat');
 });
 
-// ---------------- DRAF PROPOSAL AI ----------------
+// ---------------- DRAF PROPOSAL ----------------
 Route::middleware($hanya('draf'))->group(function () {
     Route::get('/draf-proposal', [AdminMitraController::class, 'draf'])->name('draf_proposal');
+    Route::get('/draf-proposal/{uuid}', [AdminMitraController::class, 'tinjau'])
+        ->whereUuid('uuid')
+        ->name('draf_proposal.tinjau');
 });
 
-Route::middleware($hanya('draf_proposal.unduh'))->group(function () {
-    Route::get('/draf-proposal/{uuid}/unduh', [AdminMitraController::class, 'unduhDraf'])
+// Aksi keputusan dipisah dari halaman lihat dan dibatasi lajunya agar klik
+// ganda atau skrip tidak membanjiri penyimpanan.
+Route::middleware([$hanya('draf_proposal.setujui'), 'throttle:draf-review'])->group(function () {
+    Route::post('/draf-proposal/{uuid}/setujui', [AdminMitraController::class, 'setujui'])
         ->whereUuid('uuid')
-        ->name('draf_proposal.unduh');
+        ->name('draf_proposal.setujui');
+});
+
+Route::middleware([$hanya('draf_proposal.revisi'), 'throttle:draf-review'])->group(function () {
+    Route::post('/draf-proposal/{uuid}/revisi', [AdminMitraController::class, 'mintaRevisi'])
+        ->whereUuid('uuid')
+        ->name('draf_proposal.revisi');
 });
 
 // ---------------- MASA AKTIF MITRA ----------------
