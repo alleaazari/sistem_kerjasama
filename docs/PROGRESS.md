@@ -1784,3 +1784,10 @@ DIUBAH:
   sudah UUID. Migrasi data diperlukan sebelum `whereUuid` boleh dipasang kembali.
 - `npm run types:check` perlu dibereskan terpisah: hapus sisa komponen starter kit
   yang tidak dipakai atau perbarui tipe wayfinder.
+
+### Perbaikan kecil: tautan "Buat Berkas" di halaman Berkas mitra
+- `resources/views/user/mou.blade.php` - tombol `mitra-btn mitra-btn-primary` pada
+  kalimat "Belum punya dokumen?" diganti tautan biasa, gayanya kini sama persis
+  dengan tautan "draf teks bebas" di sebelahnya (warna tautan, garis bawah saat
+  hover, target klik dan tujuan route tetap `mitra.mou.buat`).
+- Pengecekan: `php artisan test` 512 test lolos.

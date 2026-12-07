@@ -88,7 +88,7 @@
         @endif
 
         <p class="field-help">
-            Belum punya dokumen? <a href="{{ route('mitra.mou.buat') }}" class="mitra-btn mitra-btn-primary">Buat Berkas</a>
+            Belum punya dokumen? <a href="{{ route('mitra.mou.buat') }}">Buat Berkas</a>
             sesuai bidang pengajuan Anda. Cara lama: <a href="{{ route('mitra.mou.draf') }}">draf teks bebas</a>.
         </p>
     </section>
