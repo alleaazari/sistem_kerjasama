@@ -634,10 +634,10 @@ class MitraController extends Controller
     }
 
     /** Halaman sunting + pratinjau satu draf milik mitra. */
-    public function lihatMou(Request $request, string $id): View
+    public function lihatMou(Request $request, string $uuid): View
     {
         $mitra = $this->mitra($request);
-        $draf = DrafMouMitra::milik((string) $mitra['username'], $id);
+        $draf = DrafMouMitra::milik((string) $mitra['username'], $uuid);
 
         if ($draf === null) {
             abort(404);
@@ -658,10 +658,10 @@ class MitraController extends Controller
     }
 
     /** Simpan suntingan per bagian atau kirim ke admin (status terkirim). */
-    public function simpanMou(SimpanDrafMouMitraRequest $request, string $id): RedirectResponse
+    public function simpanMou(SimpanDrafMouMitraRequest $request, string $uuid): RedirectResponse
     {
         $mitra = $this->mitra($request);
-        $draf = DrafMouMitra::milik((string) $mitra['username'], $id);
+        $draf = DrafMouMitra::milik((string) $mitra['username'], $uuid);
 
         if ($draf === null) {
             abort(404);
@@ -674,7 +674,7 @@ class MitraController extends Controller
             ? DrafMouMitra::STATUS_TERKIRIM
             : DrafMouMitra::STATUS_DRAF;
 
-        DrafMouMitra::perbarui((string) $mitra['username'], $id, [
+        DrafMouMitra::perbarui((string) $mitra['username'], $uuid, [
             'judul' => $request->input('judul') !== null ? (string) $request->input('judul') : ($draf['judul'] ?? ''),
             'blok' => $blok,
             'status' => $status,
@@ -688,15 +688,15 @@ class MitraController extends Controller
         }
 
         return redirect()
-            ->route('mitra.mou.buat.lihat', $id)
+            ->route('mitra.mou.buat.lihat', $uuid)
             ->with('ok', 'Draf berkas disimpan.');
     }
 
     /** Pratinjau dokumen (halaman cetak) satu draf milik mitra. */
-    public function pratinjauMouMitra(Request $request, string $id): View
+    public function pratinjauMouMitra(Request $request, string $uuid): View
     {
         $mitra = $this->mitra($request);
-        $draf = DrafMouMitra::milik((string) $mitra['username'], $id);
+        $draf = DrafMouMitra::milik((string) $mitra['username'], $uuid);
 
         if ($draf === null) {
             abort(404);
@@ -755,9 +755,9 @@ class MitraController extends Controller
     }
 
     /** Detail satu MoU; MoU milik mitra lain dijawab 404. */
-    public function detailMou(Request $request, string $id): View
+    public function detailMou(Request $request, string $uuid): View
     {
-        $mou = $this->cariMilikSendiri($request, $id);
+        $mou = $this->cariMilikSendiri($request, $uuid);
 
         return view('user.mou-detail', ['mitra' => $this->mitra($request), 'mou' => $mou]);
     }
@@ -767,9 +767,9 @@ class MitraController extends Controller
      * berkas ada. Header keamanan global TIDAK dilemahkan: X-Frame-Options
      * tetap SAMEORIGIN sehingga iframe same-origin tetap boleh.
      */
-    public function pratinjauMou(Request $request, string $id): StreamedResponse
+    public function pratinjauMou(Request $request, string $uuid): StreamedResponse
     {
-        $mou = $this->cariMilikSendiri($request, $id);
+        $mou = $this->cariMilikSendiri($request, $uuid);
         $path = $mou['berkas'] ?? null;
 
         if (! is_string($path) || $path === '' || ! Storage::disk('local')->exists($path)) {
@@ -794,9 +794,9 @@ class MitraController extends Controller
     }
 
     /** Unduh terkontrol: hanya pemilik, hanya status Disetujui, hanya bila berkas ada. */
-    public function unduhMou(Request $request, string $id): StreamedResponse|RedirectResponse
+    public function unduhMou(Request $request, string $uuid): StreamedResponse|RedirectResponse
     {
-        $mou = $this->cariMilikSendiri($request, $id);
+        $mou = $this->cariMilikSendiri($request, $uuid);
 
         if ($mou['status'] !== 'Disetujui' || empty($mou['berkas'])) {
             abort(404);
@@ -834,10 +834,10 @@ class MitraController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function cariMilikSendiri(Request $request, string $id): array
+    private function cariMilikSendiri(Request $request, string $uuid): array
     {
         foreach ($this->daftarMou($request) as $row) {
-            if (($row['id'] ?? null) === $id) {
+            if (($row['id'] ?? null) === $uuid) {
                 return $row;
             }
         }

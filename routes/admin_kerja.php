@@ -33,6 +33,7 @@ Route::middleware($hanya('inbox'))->group(function () {
 
 // Lihat data pengajuan dan setujui/tolak dipisah: Admin Kerja Sama hanya
 // boleh melihat, keputusan tetap milik Superadmin.
+// TODO-BACKEND: PengajuanMasuk masih pakai id berurutan (1,2,3); ganti ke UUID saat pindah ke tabel DB.
 Route::middleware($hanya('inbox.approve'))->group(function () {
     Route::post('/inbox/{id}/approve', [AdminInboxController::class, 'setujui'])->name('inbox.approve');
 });

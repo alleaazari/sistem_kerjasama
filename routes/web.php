@@ -212,13 +212,20 @@ Route::middleware('mitra.only')->group(function () {
     Route::get('/mitra/mou/buat', [MitraController::class, 'buatMou'])->name('mitra.mou.buat');
     Route::post('/mitra/mou/buat', [MitraController::class, 'simpanMouBaru'])
         ->middleware('throttle:mou-generate')->name('mitra.mou.buat.simpan');
-    Route::get('/mitra/mou/buat/{id}', [MitraController::class, 'lihatMou'])->name('mitra.mou.buat.lihat');
-    Route::post('/mitra/mou/buat/{id}', [MitraController::class, 'simpanMou'])
+    // {uuid} sengaja TANPA whereUuid(): draf lama di penyimpanan masih ber-id non-UUID.
+    // Kepemilikan tetap dijaga oleh DrafMouMitra::milik()/cariMilikSendiri(), bukan format id.
+    Route::get('/mitra/mou/buat/{uuid}', [MitraController::class, 'lihatMou'])
+        ->name('mitra.mou.buat.lihat');
+    Route::post('/mitra/mou/buat/{uuid}', [MitraController::class, 'simpanMou'])
         ->middleware('throttle:mou-generate')->name('mitra.mou.buat.update');
-    Route::get('/mitra/mou/buat/{id}/cetak', [MitraController::class, 'pratinjauMouMitra'])->name('mitra.mou.buat.cetak');
-    Route::get('/mitra/mou/{id}', [MitraController::class, 'detailMou'])->name('mitra.mou.detail');
-    Route::get('/mitra/mou/{id}/berkas', [MitraController::class, 'pratinjauMou'])->name('mitra.mou.berkas');
-    Route::get('/mitra/mou/{id}/unduh', [MitraController::class, 'unduhMou'])->name('mitra.mou.unduh');
+    Route::get('/mitra/mou/buat/{uuid}/cetak', [MitraController::class, 'pratinjauMouMitra'])
+        ->name('mitra.mou.buat.cetak');
+    Route::get('/mitra/mou/{uuid}', [MitraController::class, 'detailMou'])
+        ->name('mitra.mou.detail');
+    Route::get('/mitra/mou/{uuid}/berkas', [MitraController::class, 'pratinjauMou'])
+        ->name('mitra.mou.berkas');
+    Route::get('/mitra/mou/{uuid}/unduh', [MitraController::class, 'unduhMou'])
+        ->name('mitra.mou.unduh');
     Route::post('/mitra/profile/foto', [MitraController::class, 'unggahFoto'])
         ->middleware('throttle:mitra-profile')->name('mitra.profile.foto.unggah');
     Route::get('/mitra/profile/foto', [MitraController::class, 'foto'])->name('mitra.profile.foto');
