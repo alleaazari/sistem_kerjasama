@@ -16,18 +16,18 @@
 |   halaman.<kemampuan>           : halaman BERMENU (label, section, ikon, route)
 |   aksi.<kemampuan>              : aksi tanpa menu (label untuk log aktivitas)
 |   section.<kunci>               : judul grup menu sidebar
-|   alias.<path_lama>.<suffix>    : pengalihan URL lama -> halaman Superadmin
 |
 | Kemampuan dan aksi memakai kunci yang sama; sebuah route dilindungi dengan
 | `admin.only:<peran yang punya kunci itu>`. Aksi yang tidak dimiliki sebuah
 | peran otomatis 404, bukan hanya disembunyikan dari menu.
 |
 | Matriks yang berlaku (lihat dokumentasi fase):
-|   Superadmin      : dashboard, inbox + setuju/tolak, draf + unduh,
-|                     masa aktif + atur, profil/visi misi, artikel, galeri,
-|                     aktivitas, pengguna
-|   Admin Kerja Sama: inbox + setuju/tolak, draf + unduh, masa aktif + atur
-|                     (setelah login langsung ke inbox, tanpa dashboard)
+|   Superadmin      : dashboard, inbox + setuju/tolak, dokumen, draf + setujui/
+|                     revisi, masa aktif + atur, profil/visi misi, artikel,
+|                     galeri, aktivitas, pengguna
+|   Admin Kerja Sama: inbox + setuju/tolak, dokumen, draf + setujui/revisi,
+|                     masa aktif + atur (setelah login langsung ke inbox,
+|                     tanpa dashboard)
 |   Admin Konten    : dashboard data mitra diterima (baca-saja), profil/visi
 |                     misi, artikel, galeri (setelah login langsung ke
 |                     dashboard data mitra diterima)
@@ -43,12 +43,6 @@
 */
 
 return [
-
-    /*
-    | Prefix panel lama. Hanya dipakai untuk mengalihkan tautan lama ke
-    | padanan /superadmin/*, supaya bookmark tetap jalan.
-    */
-    'path_lama' => env('ADMIN_PATH', 'admin-mitrakerjasama'),
 
     /* Daftar IP yang boleh membuka panel. Kosong = semua IP boleh. */
     'allowed_ips' => env('ADMIN_ALLOWED_IPS', ''),
@@ -73,12 +67,20 @@ return [
             'ikon' => 'inbox',
         ],
 
+        // Arsip dokumen kerja sama mitra. Hanya Superadmin & Admin Kerja Sama;
+        // rutenya didaftarkan sekali di routes/admin_kerja.php untuk kedua peran.
+        'dokumen' => [
+            'route' => 'dokumen',
+            'label' => 'Dokumen',
+            'section' => 'kerja',
+            'ikon' => 'dokumen',
+        ],
+
         'draf' => [
             'route' => 'draf_proposal',
-            'label' => 'Draf Proposal AI',
+            'label' => 'Draf Proposal',
             'section' => 'kerja',
             'ikon' => 'draf',
-            'badge' => 'AI',
         ],
 
         'masa_aktif' => [
@@ -127,7 +129,7 @@ return [
 
         'template_mou' => [
             'route' => 'template_mou',
-            'label' => 'Template MoU',
+            'label' => 'Template Berkas',
             'section' => 'konten',
             'ikon' => 'artikel',
         ],
@@ -155,12 +157,13 @@ return [
     'aksi' => [
         'inbox.approve' => 'Menyetujui pengajuan',
         'inbox.reject' => 'Menolak pengajuan',
-        'draf_proposal.unduh' => 'Mengunduh draf proposal',
+        'draf_proposal.setujui' => 'Menyetujui draf proposal',
+        'draf_proposal.revisi' => 'Meminta revisi draf proposal',
         'masa_aktif.atur' => 'Mengubah masa aktif',
-        'template_mou.update' => 'Menyimpan template MoU',
-        'template_mou.reset' => 'Mengembalikan template MoU ke bawaan',
-        'template_mou.pengaturan' => 'Menyimpan pengaturan template MoU',
-        'template_mou.pemetaan' => 'Menyimpan pemetaan bidang template MoU',
+        'template_mou.update' => 'Menyimpan template Berkas',
+        'template_mou.reset' => 'Mengembalikan template Berkas ke bawaan',
+        'template_mou.pengaturan' => 'Menyimpan pengaturan template Berkas',
+        'template_mou.pemetaan' => 'Menyimpan pemetaan bidang template Berkas',
     ],
 
     /* Grup menu sidebar (urutan tampil). */
@@ -202,7 +205,8 @@ return [
             'kemampuan' => [
                 'dashboard',
                 'inbox', 'inbox.approve', 'inbox.reject',
-                'draf', 'draf_proposal.unduh',
+                'dokumen',
+                'draf', 'draf_proposal.setujui', 'draf_proposal.revisi',
                 'masa_aktif', 'masa_aktif.atur',
                 'aktivitas',
                 'tentang', 'artikel', 'galeri',
@@ -224,10 +228,11 @@ return [
             'beranda' => 'inbox',
             // Tiga halaman kerja sama. Dashboard & konten bukan miliknya.
             // Seperti Superadmin, peran ini mengelola pengajuan mitra:
-            // menyetujui, menolak (surat resmi + WhatsApp), dan mengunduh draf.
+            // menyetujui, menolak, serta meninjau draf (setujui/revisi).
             'kemampuan' => [
                 'inbox', 'inbox.approve', 'inbox.reject',
-                'draf', 'draf_proposal.unduh',
+                'dokumen',
+                'draf', 'draf_proposal.setujui', 'draf_proposal.revisi',
                 'masa_aktif', 'masa_aktif.atur',
             ],
             'akun' => [
@@ -320,25 +325,5 @@ return [
                 'password_hash' => (string) env('DEVELOPER_PASSWORD_HASH', ''),
             ],
         ],
-    ],
-
-    /*
-    | Alamat lama /{path_lama}/<suffix> dialihkan ke halaman Superadmin.
-    | Hanya GET; aksi tulis tidak dialihkan agar tidak ada perubahan data
-    | lewat URL usang.
-    */
-    'alias' => [
-        '' => 'dashboard',
-        'inbox' => 'inbox',
-        'dashboard' => 'dashboard',
-        'draf-proposal' => 'draf_proposal',
-        'mitra-draf' => 'draf_proposal',
-        'masa-aktif' => 'masa_aktif',
-        'tentang' => 'tentang',
-        'artikel' => 'artikel',
-        'galeri' => 'galeri',
-        'template-mou' => 'template_mou',
-        'login' => 'login',
-        'test-email' => 'test_email',
     ],
 ];

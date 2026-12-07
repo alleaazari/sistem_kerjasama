@@ -111,13 +111,15 @@ test('peran tanpa kemampuan ditolak di route panel, bukan hanya disembunyikan', 
 test('kontrak matriks: superadmin semua, admin kerja sama tiga halaman kerja, admin konten hanya dashboard konten + konten portal', function () {
     expect(AdminAkses::kemampuan('superadmin'))->toContain(
         'dashboard', 'inbox', 'inbox.approve', 'inbox.reject',
-        'draf', 'draf_proposal.unduh', 'masa_aktif', 'masa_aktif.atur',
+        'draf', 'draf_proposal.setujui', 'draf_proposal.revisi',
+        'masa_aktif', 'masa_aktif.atur',
         'tentang', 'artikel', 'galeri', 'aktivitas', 'pengguna'
     )->not->toContain('uji_email');
 
     expect(AdminAkses::kemampuan('admin_kerjasama'))->toBe([
         'inbox', 'inbox.approve', 'inbox.reject',
-        'draf', 'draf_proposal.unduh',
+        'dokumen',
+        'draf', 'draf_proposal.setujui', 'draf_proposal.revisi',
         'masa_aktif', 'masa_aktif.atur',
     ]);
 
@@ -147,7 +149,7 @@ test('admin kerja sama ditolak di SEMUA route superadmin (semua metode)', functi
 });
 
 test('superadmin tidak bisa membuka halaman kerja sama di prefix admin kerja sama', function () {
-    foreach (['inbox', 'draf_proposal', 'masa_aktif'] as $nama) {
+    foreach (['inbox', 'dokumen', 'draf_proposal', 'masa_aktif'] as $nama) {
         $this->withSession(sesi('superadmin'))
             ->get(route('kerjasama.'.$nama))
             ->assertNotFound();
@@ -177,7 +179,8 @@ test('admin kerja sama tetap tidak bisa menyentuh route superadmin lewat URL khu
 test('admin kerja sama tetap boleh mengubah masa aktif dan mengunduh draf', function () {
     // Aksi yang memang miliknya tidak boleh ikut tertutup.
     expect(AdminAkses::boleh('admin_kerjasama', 'masa_aktif.atur'))->toBeTrue()
-        ->and(AdminAkses::boleh('admin_kerjasama', 'draf_proposal.unduh'))->toBeTrue();
+        ->and(AdminAkses::boleh('admin_kerjasama', 'draf_proposal.setujui'))->toBeTrue()
+        ->and(AdminAkses::boleh('admin_kerjasama', 'draf_proposal.revisi'))->toBeTrue();
 });
 
 test('setelah login admin kerja sama langsung masuk halaman sendiri, bukan dashboard', function () {
@@ -185,7 +188,7 @@ test('setelah login admin kerja sama langsung masuk halaman sendiri, bukan dashb
     $inbox->assertOk()->assertSee('Inbox Pengajuan');
 
     // Dashboard penuh bukan miliknya.
-    $this->withSession(sesi('admin_kerjasama'))->get('/superadmin/dashboard')->assertNotFound();
+    $this->withSession(sesi('admin_kerjasama'))->get(route('superadmin.dashboard'))->assertNotFound();
 
     expect(AdminAkses::beranda('admin_kerjasama'))->toBe('kerjasama.inbox');
 });
@@ -200,12 +203,12 @@ test('HTML admin kerja sama tidak memuat tautan, badge, atau counter superadmin'
 
     // Tautan dan label menu milik superadmin.
     foreach ([
-        '/superadmin/dashboard',
-        '/superadmin/aktivitas',
-        '/superadmin/pengguna',
-        '/superadmin/tentang',
-        '/superadmin/artikel',
-        '/superadmin/galeri',
+        route('superadmin.dashboard'),
+        route('superadmin.aktivitas'),
+        route('superadmin.pengguna'),
+        route('superadmin.tentang'),
+        route('superadmin.artikel'),
+        route('superadmin.galeri'),
         'Kelola Artikel',
         'Kelola Galeri',
         'Profil &amp; Visi Misi',
@@ -225,9 +228,10 @@ test('HTML admin kerja sama tetap memuat menu yang memang miliknya', function ()
         ->assertOk()
         ->getContent();
 
-    expect($html)->toContain('/admin-kerjasama/inbox')
-        ->toContain('/admin-kerjasama/draf-proposal')
-        ->toContain('/admin-kerjasama/masa-aktif')
+    expect($html)->toContain(route('kerjasama.inbox'))
+        ->toContain(route('kerjasama.dokumen'))
+        ->toContain(route('kerjasama.draf_proposal'))
+        ->toContain(route('kerjasama.masa_aktif'))
         ->toContain('Lihat Portal Umum')
         ->toContain('Admin Kerja Sama');
 });
@@ -238,9 +242,9 @@ test('HTML superadmin memuat seluruh menu termasuk halaman baru', function () {
         ->assertOk()
         ->getContent();
 
-    expect($html)->toContain('/superadmin/aktivitas')
+    expect($html)->toContain(route('superadmin.aktivitas'))
         ->toContain('Aktivitas Admin Kerjasama')
-        ->toContain('/superadmin/pengguna')
+        ->toContain(route('superadmin.pengguna'))
         ->toContain('Kelola Pengguna');
 });
 
@@ -254,10 +258,10 @@ test('halaman inbox admin kerja sama merender formulir keputusan atas pengajuan 
         ->toContain('id="f-reject"')
         ->toContain('Setujui Pengajuan')
         ->toContain('Tolak Pengajuan')
-        ->toContain('/admin-kerjasama/inbox/__ID__/approve')
-        ->toContain('/admin-kerjasama/inbox/__ID__/reject')
+        ->toContain(route('kerjasama.inbox.approve', '__ID__'))
+        ->toContain(route('kerjasama.inbox.reject', '__ID__'))
         // Form harus mengarah ke prefix peran ini, bukan ke superadmin.
-        ->not->toContain('/superadmin/inbox/__ID__');
+        ->not->toContain(route('superadmin.inbox.approve', '__ID__'));
 });
 
 test('halaman inbox superadmin tetap merender formulir keputusan', function () {
@@ -270,5 +274,5 @@ test('halaman inbox superadmin tetap merender formulir keputusan', function () {
         ->toContain('id="f-reject"')
         ->toContain('Setujui Pengajuan')
         ->toContain('Tolak Pengajuan')
-        ->toContain('/superadmin/inbox/__ID__/approve');
+        ->toContain(route('superadmin.inbox.approve', '__ID__'));
 });

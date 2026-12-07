@@ -293,32 +293,22 @@ test('peran lama admin tidak lagi diakui', function () {
         ->assertNotFound();
 });
 
-// ---------------------------------------------------------------- redirect lama
+// ---------------------------------------------------------------- alamat lama
 
-test('setiap alamat lama /{ADMIN_PATH}/* dialihkan ke padanan superadmin', function (string $suffix, string $tujuan) {
-    $pathLama = AdminAkses::pathLama();
-    $urlLama = '/'.$pathLama.($suffix === '' ? '' : '/'.$suffix);
-
-    $this->get($urlLama)->assertRedirect('/'.AdminAkses::path('superadmin').'/'.$tujuan);
+test('alamat panel lama tidak lagi dialihkan ke prefix rahasia', function (string $url) {
+    // Redirect alamat lama akan membocorkan prefix panel kepada tamu yang
+    // menebak URL usang, jadi alamat lama harus mati (404).
+    $this->get($url)->assertNotFound();
 })->with([
-    ['', 'dashboard'],
-    ['inbox', 'inbox'],
-    ['dashboard', 'dashboard'],
-    ['draf-proposal', 'draf_proposal'],
-    ['mitra-draf', 'draf_proposal'],
-    ['masa-aktif', 'masa_aktif'],
-    ['tentang', 'tentang'],
-    ['artikel', 'artikel'],
-    ['galeri', 'galeri'],
-    ['login', 'login'],
-    ['test-email', 'test_email'],
+    '/admin-mitrakerjasama',
+    '/admin-mitrakerjasama/login',
+    '/admin-mitrakerjasama/inbox',
+    '/admin-mitrakerjasama/dashboard',
 ]);
 
 test('alamat lama tidak mengalihkan aksi tulis', function () {
-    $pathLama = AdminAkses::pathLama();
-
     // POST ke URL lama tidak dialihkan; 405/404 sah, yang penting bukan redirect.
-    $respons = $this->post('/'.$pathLama.'/inbox/1/approve');
+    $respons = $this->post('/admin-mitrakerjasama/inbox/1/approve');
 
     expect($respons->getStatusCode())->toBeIn([404, 405]);
 });

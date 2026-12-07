@@ -2,7 +2,8 @@
 
 use App\Http\Controllers\MitraController;
 use App\Http\Requests\StorePengajuanRequest;
-use App\Support\LandingCms;
+use App\Support\ArtikelPublik;
+use App\Support\ArtikelTaxonomy;
 use App\Support\UnitKerja;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -55,6 +56,8 @@ Route::post('/pengajuan', function (StorePengajuanRequest $request) {
         'metode_pelatihan' => $request->input('metode_pelatihan'),
         'pembiayaan' => $request->input('pembiayaan'),
         'bidang' => $request->input('bidang'),
+        // TODO-BACKEND: kolom DB `jenis_berkas` (enum MoU/PKS/IA) pada tabel pengajuan.
+        'jenis_berkas' => $request->input('jenis_berkas'),
         'jenis_instansi' => $request->input('jenis_instansi'),
         'kota' => $request->input('kota'),
         'provinsi' => $request->input('provinsi'),
@@ -73,21 +76,7 @@ Route::post('/pengajuan', function (StorePengajuanRequest $request) {
 
 // Halaman detail artikel (publik)
 Route::get('/berita/{slug}', function (string $slug) {
-    $cmsAll = app(LandingCms::class)->all();
-    $artikelCms = $cmsAll['artikel'] ?? [];
-
-    if (empty($artikelCms)) {
-        // fallback default
-        $artikelCms = config('landing_cms.artikel', []);
-    }
-
-    $ditemukan = null;
-    foreach ($artikelCms as $a) {
-        if (Str::slug($a['judul'] ?? '') === $slug) {
-            $ditemukan = $a;
-            break;
-        }
-    }
+    $ditemukan = ArtikelPublik::cariSlug($slug);
 
     abort_unless($ditemukan !== null, 404);
 
@@ -97,13 +86,73 @@ Route::get('/berita/{slug}', function (string $slug) {
         'judul' => $a['judul'] ?? '',
         'tanggal' => $a['tanggal'] ?? '',
         'gambar' => $a['gambar'] ?? '',
-    ], $artikelCms);
+    ], ArtikelPublik::semua());
 
     return view('berita-detail', [
         'artikel' => $ditemukan,
         'daftar' => $daftar,
     ]);
 })->name('berita.detail');
+
+// Daftar artikel terfilter tag. Nilai tag divalidasi lewat normalizer yang
+// sama dengan form admin, jadi token aneh/injeksi hanya menghasilkan daftar
+// kosong — tidak pernah masuk kueri atau HTML mentah.
+Route::get('/artikel/tag/{tag}', function (string $tag) {
+    $tagBersih = ArtikelTaxonomy::tag($tag)[0] ?? '';
+    abort_if($tagBersih === '', 404);
+
+    $hasil = [];
+    foreach (ArtikelPublik::semua() as $a) {
+        if (ArtikelTaxonomy::memuatTag($a['tags'] ?? [], $tagBersih)) {
+            $hasil[] = $a;
+        }
+    }
+
+    return view('artikel-tag', [
+        'tag' => $tagBersih,
+        'artikel' => $hasil,
+    ]);
+})->name('artikel.tag');
+
+// RSS 2.0 artikel terbit. Seluruh nilai di-escape helper e(); tanpa HTML mentah.
+// TODO-BACKEND: ambil dari DB (tabel artikel) dengan filter status terbit dan
+// urutan tanggal terbaru; saat ini dibaca dari CMS JSON.
+Route::get('/feed/artikel.xml', function () {
+    $item = '';
+
+    foreach (array_slice(ArtikelPublik::semua(), 0, 20) as $a) {
+        $judul = (string) ($a['judul'] ?? '');
+        $tautan = route('berita.detail', Str::slug($judul));
+        $tanggal = (string) ($a['tanggal'] ?? '');
+        $waktu = strtotime($tanggal);
+
+        // pubDate opsional: tanggal tak terbaca tidak dituliskan, bukan kosong.
+        $pubDate = $waktu === false
+            ? ''
+            : '      <pubDate>'.e(date(DATE_RSS, $waktu)).'</pubDate>'."\n";
+
+        $item .= '    <item>'."\n"
+            .'      <title>'.e($judul).'</title>'."\n"
+            .'      <link>'.e($tautan).'</link>'."\n"
+            .'      <guid isPermaLink="true">'.e($tautan).'</guid>'."\n"
+            .'      <description>'.e(Str::limit((string) ($a['konten'] ?? ''), 300)).'</description>'."\n"
+            .$pubDate
+            .'    </item>'."\n";
+    }
+
+    $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n"
+        .'<rss version="2.0">'."\n"
+        .'  <channel>'."\n"
+        .'    <title>'.e('Kabar Kerja Sama - Portal Kerja Sama Komdigi').'</title>'."\n"
+        .'    <link>'.e(route('landing').'#berita').'</link>'."\n"
+        .'    <description>'.e('Berita dan artikel kerja sama BBLSDM Komdigi Medan').'</description>'."\n"
+        .'    <language>id</language>'."\n"
+        .$item
+        .'  </channel>'."\n"
+        .'</rss>'."\n";
+
+    return response($xml, 200, ['Content-Type' => 'application/rss+xml; charset=UTF-8']);
+})->name('artikel.feed');
 
 // Login mitra: tetap dapat diakses lewat URL langsung (/login). Tidak ada
 // tautan ke halaman ini dari homepage (lihat R1 pada laporan).
@@ -163,13 +212,20 @@ Route::middleware('mitra.only')->group(function () {
     Route::get('/mitra/mou/buat', [MitraController::class, 'buatMou'])->name('mitra.mou.buat');
     Route::post('/mitra/mou/buat', [MitraController::class, 'simpanMouBaru'])
         ->middleware('throttle:mou-generate')->name('mitra.mou.buat.simpan');
-    Route::get('/mitra/mou/buat/{id}', [MitraController::class, 'lihatMou'])->name('mitra.mou.buat.lihat');
-    Route::post('/mitra/mou/buat/{id}', [MitraController::class, 'simpanMou'])
+    // {uuid} sengaja TANPA whereUuid(): draf lama di penyimpanan masih ber-id non-UUID.
+    // Kepemilikan tetap dijaga oleh DrafMouMitra::milik()/cariMilikSendiri(), bukan format id.
+    Route::get('/mitra/mou/buat/{uuid}', [MitraController::class, 'lihatMou'])
+        ->name('mitra.mou.buat.lihat');
+    Route::post('/mitra/mou/buat/{uuid}', [MitraController::class, 'simpanMou'])
         ->middleware('throttle:mou-generate')->name('mitra.mou.buat.update');
-    Route::get('/mitra/mou/buat/{id}/cetak', [MitraController::class, 'pratinjauMouMitra'])->name('mitra.mou.buat.cetak');
-    Route::get('/mitra/mou/{id}', [MitraController::class, 'detailMou'])->name('mitra.mou.detail');
-    Route::get('/mitra/mou/{id}/berkas', [MitraController::class, 'pratinjauMou'])->name('mitra.mou.berkas');
-    Route::get('/mitra/mou/{id}/unduh', [MitraController::class, 'unduhMou'])->name('mitra.mou.unduh');
+    Route::get('/mitra/mou/buat/{uuid}/cetak', [MitraController::class, 'pratinjauMouMitra'])
+        ->name('mitra.mou.buat.cetak');
+    Route::get('/mitra/mou/{uuid}', [MitraController::class, 'detailMou'])
+        ->name('mitra.mou.detail');
+    Route::get('/mitra/mou/{uuid}/berkas', [MitraController::class, 'pratinjauMou'])
+        ->name('mitra.mou.berkas');
+    Route::get('/mitra/mou/{uuid}/unduh', [MitraController::class, 'unduhMou'])
+        ->name('mitra.mou.unduh');
     Route::post('/mitra/profile/foto', [MitraController::class, 'unggahFoto'])
         ->middleware('throttle:mitra-profile')->name('mitra.profile.foto.unggah');
     Route::get('/mitra/profile/foto', [MitraController::class, 'foto'])->name('mitra.profile.foto');

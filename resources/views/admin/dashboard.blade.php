@@ -48,9 +48,15 @@
                     <td>
                         <div class="table-actions">
                             <button type="button" class="btn btn-s"
-                                    onclick="bukaSetujui({{ json_encode($row) }})">Setujui</button>
+                                    data-perp-instansi="{{ $row['instansi'] }}"
+                                    data-perp-durasi="{{ $row['durasi'] ?? 1 }}"
+                                    data-perp-selesai-tampil="{{ $row['selesai_lama_tampil'] ?? '-' }}"
+                                    data-perp-id="{{ $row['id'] }}"
+                                    onclick="bukaSetujuiFromData(this)">Setujui</button>
                             <button type="button" class="btn btn2 btn-s"
-                                    onclick="bukaTolak({{ json_encode($row) }})">Tolak</button>
+                                    data-perp-instansi="{{ $row['instansi'] }}"
+                                    data-perp-id="{{ $row['id'] }}"
+                                    onclick="bukaTolakFromData(this)">Tolak</button>
                         </div>
                     </td>
                 </tr>
@@ -176,21 +182,21 @@
 </div>
 
 <script>
-var setujuiTpl = "{{ route(\App\Support\AdminAkses::awalanRouteSesi().'.dashboard.setujui', ['id' => '__ID__']) }}";
-var tolakTpl = "{{ route(\App\Support\AdminAkses::awalanRouteSesi().'.dashboard.tolak', ['id' => '__ID__']) }}";
+var setujuiTpl = "{{ route(\App\Support\AdminAkses::awalanRouteSesi().'.dashboard.setujui', ['uuid' => '__ID__']) }}";
+var tolakTpl = "{{ route(\App\Support\AdminAkses::awalanRouteSesi().'.dashboard.tolak', ['uuid' => '__ID__']) }}";
 
-function bukaSetujui(item) {
-    document.getElementById('s-instansi').textContent = item.instansi || '-';
-    document.getElementById('s-usulan').textContent = (item.durasi || 1) + ' tahun';
-    document.getElementById('s-selesai-lama').textContent = item.selesai_lama_tampil || '-';
-    document.getElementById('s-durasi').value = String(item.durasi || 1);
-    document.getElementById('f-setujui').action = setujuiTpl.replace('__ID__', encodeURIComponent(item.id));
+function bukaSetujuiFromData(btn) {
+    document.getElementById('s-instansi').textContent = btn.dataset.perpInstansi || '-';
+    document.getElementById('s-usulan').textContent = (btn.dataset.perpDurasi || 1) + ' tahun';
+    document.getElementById('s-selesai-lama').textContent = btn.dataset.perpSelesaiTampil || '-';
+    document.getElementById('s-durasi').value = String(btn.dataset.perpDurasi || 1);
+    document.getElementById('f-setujui').action = setujuiTpl.replace('__ID__', encodeURIComponent(btn.dataset.perpId));
     document.getElementById('modal-setujui').classList.add('active');
 }
 
-function bukaTolak(item) {
-    document.getElementById('t-instansi').textContent = item.instansi || '-';
-    document.getElementById('f-tolak').action = tolakTpl.replace('__ID__', encodeURIComponent(item.id));
+function bukaTolakFromData(btn) {
+    document.getElementById('t-instansi').textContent = btn.dataset.perpInstansi || '-';
+    document.getElementById('f-tolak').action = tolakTpl.replace('__ID__', encodeURIComponent(btn.dataset.perpId));
     document.getElementById('modal-tolak').classList.add('active');
 }
 

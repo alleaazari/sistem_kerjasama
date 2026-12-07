@@ -9,7 +9,8 @@ use Carbon\CarbonImmutable;
  *
  * Fungsi murni: tidak menyentuh database, session, maupun request.
  * Semua perhitungan dilakukan per TANGGAL (bukan jam) memakai zona waktu
- * aplikasi, sehingga hasilnya stabil sepanjang hari.
+ * Asia/Jakarta, sehingga hasilnya stabil sepanjang hari dan sama untuk
+ * halaman admin maupun area mitra.
  */
 final class StatusKerjasama
 {
@@ -19,16 +20,36 @@ final class StatusKerjasama
 
     public const BERAKHIR = 'berakhir';
 
-    /** Label kondisi untuk ditampilkan apa adanya (bukan hanya warna). */
-    public const LABEL = [
-        self::AKTIF => 'Aktif',
-        self::SEGERA => 'Segera Berakhir',
-        self::BERAKHIR => 'Berakhir',
-    ];
+    /** Zona waktu acuan perhitungan tanggal. */
+    public const ZONA_WAKTU = 'Asia/Jakarta';
 
+    /** Ambang "Akan Berakhir" dalam hari (0 sampai nilai ini, inklusif). */
     public static function ambangHari(): int
     {
-        return (int) config('mitra.ambang_segera_berakhir_hari', 90);
+        return (int) config('kerjasama.ambang_segera_berakhir_hari', 20);
+    }
+
+    /** Tanggal hari ini (awal hari) di zona waktu acuan. */
+    public static function hariIni(?CarbonImmutable $acuan = null): CarbonImmutable
+    {
+        return ($acuan ?? CarbonImmutable::now(self::ZONA_WAKTU))
+            ->setTimezone(self::ZONA_WAKTU)
+            ->startOfDay();
+    }
+
+    /**
+     * Label status untuk ditampilkan apa adanya (bukan hanya warna).
+     * Sisa 0 hari memakai "Berakhir Hari Ini", bukan "0 Hari Lagi".
+     */
+    public static function label(string $kondisi, int $sisaHari): string
+    {
+        return match ($kondisi) {
+            self::AKTIF => 'Aktif',
+            self::SEGERA => $sisaHari <= 0
+                ? 'Berakhir Hari Ini'
+                : 'Akan Berakhir ('.$sisaHari.' Hari Lagi)',
+            default => 'Masa Aktif Berakhir',
+        };
     }
 
     /**
@@ -42,7 +63,7 @@ final class StatusKerjasama
         }
 
         $nilai = trim($nilai);
-        $zona = config('app.timezone', 'UTC');
+        $zona = self::ZONA_WAKTU;
 
         foreach (['Y-m-d', 'd M Y', 'd F Y', 'd/m/Y'] as $format) {
             try {
@@ -79,8 +100,7 @@ final class StatusKerjasama
      */
     public static function hitung(?string $mulai, ?string $selesai, ?CarbonImmutable $hariIni = null): array
     {
-        $zona = config('app.timezone', 'UTC');
-        $hariIni = ($hariIni ?? CarbonImmutable::now($zona))->setTimezone($zona)->startOfDay();
+        $hariIni = self::hariIni($hariIni);
         $awal = self::parseTanggal($mulai);
         $akhir = self::parseTanggal($selesai);
 
@@ -104,12 +124,10 @@ final class StatusKerjasama
 
         if ($sisaHari < 0) {
             $kondisi = self::BERAKHIR;
-            $keterangan = 'Berakhir '.abs($sisaHari).' hari yang lalu';
+            $keterangan = 'Berakhir pada '.$akhir->translatedFormat('d M Y');
         } elseif ($sisaHari <= $ambang) {
             $kondisi = self::SEGERA;
-            $keterangan = $sisaHari === 0
-                ? 'Berakhir hari ini'
-                : 'Berakhir dalam '.$sisaHari.' hari';
+            $keterangan = 'Berakhir pada '.$akhir->translatedFormat('d M Y');
         } else {
             $kondisi = self::AKTIF;
             $keterangan = $sisaHari.' hari tersisa';
@@ -120,7 +138,7 @@ final class StatusKerjasama
 
         return [
             'kondisi' => $kondisi,
-            'label' => self::LABEL[$kondisi],
+            'label' => self::label($kondisi, $sisaHari),
             'mulai' => $awal,
             'selesai' => $akhir,
             'sisa_hari' => $sisaHari,

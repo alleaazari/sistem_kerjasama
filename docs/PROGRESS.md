@@ -1268,3 +1268,519 @@ Tiga pilihan kini terhubung **1-ke-1** ke tiga template berbeda:
   kolom `sasaran_mitra` di tabel `bidang`.
 - `PEMDA_PDP` memakai template terpisah (bukan toggle runtime); bila nanti ada
   lebih banyak varian, pertimbangkan kolom `pasal_nonaktif` per bidang.
+
+---
+
+## Fitur 3 — Menu Dokumen dan Filter Status Inbox (SELESAI)
+
+Branch: `feat/fase-1-berkas`. Commit: `feat(admin): menu dokumen dan filter status inbox`.
+
+### Ringkasan
+Menu **Dokumen** muncul di sidebar untuk Superadmin dan Admin Kerja Sama, tepat
+setelah **Inbox Pengajuan** dan sebelum **Draf Proposal AI**. Halaman `/dokumen`
+masih berupa rangka tabel (berkas & unduh dikerjakan pada fitur 4). Inbox
+Pengajuan kini punya kolom Status berbadge dan tab filter berhitung yang
+menyaring tanpa reload, dengan fallback `?status=` yang disaring server.
+
+### Keputusan
+- **Satu peta izin** (`config/admin_akses.php`): kemampuan `dokumen` ditambahkan
+  ke `halaman` dan ke `kemampuan[]` Superadmin + Admin Kerja Sama. Admin Konten
+  tidak memilikinya; `routes/admin_kerja.php` bahkan tidak dimuat untuk peran itu,
+  sehingga URL-nya 404.
+- **Satu controller + satu view untuk dua prefix.** Nama route mengikuti awalan
+  peran yang sudah berlaku di repo: `superadmin.dokumen` dan `kerjasama.dokumen`
+  (peran `admin_kerjasama` memang memakai awalan `kerjasama` sejak fase A, bukan
+  `admin_kerjasama`). Tautan sidebar dibuat dari `AdminAkses::menu()` yang
+  memanggil `route()`, tanpa URL hardcode.
+- **Data dokumen sementara** di `storage/app/dokumen_mitra.json` lewat
+  `App\Support\DokumenMitra` (pola sama seperti masa aktif / draf). Seed berisi
+  empat baris, termasuk satu tanpa jenis berkas & tanpa tanggal agar badge "-"
+  dan teks "Belum tersedia" ikut teruji.
+- **Status Inbox satu sumber** di `config/kerjasama.php` `status_pengajuan`
+  (`menunggu → Pending/warning`, `disetujui → Approved/success`,
+  `ditolak → Ditolak/danger`). Nilai tersimpan tetap bahasa Indonesia; label
+  tampilan tidak pernah ikut ditulis. Status asing tidak dibuatkan tab, tetapi
+  barisnya tetap tampil dengan label aslinya.
+- **Tab: dua jalur yang sama-sama benar.** Tanpa JS, tab adalah tautan
+  `?status=` (`StatusPengajuan::filter()` hanya menerima whitelist; nilai asing
+  kembali ke `semua`) dan paginasi disaring server. Dengan JS, semua baris hasil
+  pencarian sudah ada di DOM dan disaring/dipaginasi ulang memakai atribut
+  `data-status`, tanpa reload.
+- **Aksesibilitas tab**: `role="tablist"`/`role="tab"` + `role="tabpanel"`,
+  `aria-selected`, `tabindex` roving, `aria-controls`/`aria-labelledby` yang
+  ikut diperbarui saat tab diganti, dan navigasi panah/Home/End. Tab dapat digulir
+  horizontal di ponsel (`overflow-x: auto`).
+- **Pembacaan query string dikeraskan.** `?q[]=…` / `?page[]=…` sebelumnya bisa
+  memicu `ErrorException` (500) karena cast array ke string. Ditambahkan
+  `App\Support\ParameterKueri::teks()` yang hanya menerima string, memangkas
+  spasi, dan membatasi 100 karakter; dipakai Inbox, Dokumen, Draf Proposal, Masa
+  Aktif, dan Aktivitas.
+- **Aksi setujui/tolak tidak diubah.** Form tetap POST ke route aksi yang sama;
+  `back()` mengembalikan pengguna ke URL Inbox lengkap dengan filter yang sedang
+  aktif, dan setiap keputusan tetap tercatat di `LogAktivitas`.
+
+### File
+DIBUAT
+- `app/Http/Controllers/AdminDokumenController.php` — indeks dokumen (satu
+  controller dua prefix), pencarian + paginasi.
+- `app/Support/DokumenMitra.php` — penyimpanan demo, pencarian, paginasi,
+  tanggal tampil, status `Bermitra`; `TODO-BACKEND` tabel `dokumen` + disk privat.
+- `app/Support/StatusPengajuan.php` — label, warna, validasi `?status=`, hitungan
+  tab dari config.
+- `app/Support/ParameterKueri.php` — pembaca query string aman (string saja,
+  maks 100 karakter).
+- `resources/views/admin/dokumen.blade.php` — tabel, pencarian, paginasi, state
+  kosong, badge `Bermitra`, tombol unduh nonaktif (fitur 4).
+- `tests/Feature/Fitur3AdminTest.php` — 23 test: menu/akses per peran, dua nama
+  route satu controller, isi tabel, pencarian/paginasi/state kosong, pemetaan
+  status, tab per status, nilai `?status=` asing, kombinasi pencarian+paginasi,
+  data lama tanpa status, aksi setujui/tolak + log, query array, kontras badge,
+  dan CSS tab yang dapat digulir.
+
+DIUBAH
+- `config/admin_akses.php` — halaman `dokumen` (label, section `kerja`, ikon),
+  kemampuan Superadmin & Admin Kerja Sama, komentar matriks.
+- `config/kerjasama.php` — `status_pengajuan` (satu sumber label/warna).
+- `routes/admin_kerja.php` — route GET `/dokumen` per prefix, middleware dari
+  peta izin.
+- `bootstrap/app.php` — `routes/admin_kerja.php` juga dimuat untuk peran yang
+  punya kemampuan `dokumen`.
+- `app/Support/PengajuanMasuk.php` — pencarian & paginasi dipusatkan untuk Inbox.
+- `app/Http/Controllers/AdminInboxController.php` — filter status, hitungan tab,
+  komentar `TODO-BACKEND` (GROUP BY + paginasi SQL).
+- `app/Http/Controllers/{AdminDokumen,AdminInbox,AdminMitra,AdminSuperadmin}Controller.php`
+  — memakai `ParameterKueri::teks()` agar query array tidak menjadi 500.
+- `resources/views/admin/inbox.blade.php` — kolom Status, tab + hitungan, filter
+  JS, panel tab, guard peran untuk form keputusan.
+- `resources/views/partials/ikon-admin.blade.php` — ikon `dokumen` (folder).
+- `public/assets/admin/css/panel.css` — `.status-tabs`, `.status-tab`,
+  `.status-tab-count`, `.pagination-nav`, `.btn[disabled]`.
+- `tests/Feature/Auth/AdminKontenTest.php` — `dokumen` masuk daftar URL yang
+  harus 404 untuk admin konten.
+- `tests/Feature/Auth/MatriksAksesTest.php` — kontrak kemampuan `admin_kerjasama`
+  + menu dokumen + lintas prefix.
+
+### Keamanan
+- [x] Otorisasi di server, bukan menu: `dokumen` hanya untuk Superadmin &
+  Admin Kerja Sama; prefix lain dan Admin Konten 404
+  (`Fitur3AdminTest` "akses halaman Dokumen mengikuti peta izin").
+- [x] `?status=` divalidasi whitelist; nilai asing/array diabaikan tanpa error
+  dan tanpa tercermin mentah ke HTML (test "parameter status asing...").
+- [x] Pencarian di-escape Blade; tidak ada `innerHTML` di skrip tab
+  (test "tab status dapat digulir horizontal dan skrip tidak memakai innerHTML").
+- [x] Query string berbentuk array tidak menghasilkan 500 di beberapa halaman
+  (test "parameter kueri berbentuk array tidak membuat halaman error").
+- [x] Aksi setujui/tolak tetap lewat route + CSRF yang sudah ada, dan tetap
+  tercatat di log aktivitas setelah filter (test "aksi setujui dan tolak...").
+- [x] Tidak ada ID berurutan baru di URL: halaman Dokumen tidak memakai ID;
+  route aksi Inbox tetap memakai `{id}` yang sudah ada sebelumnya.
+- [x] Badge status memenuhi kontras AA (test kontras untuk warning/success/danger).
+
+### Pengecekan
+- `php artisan test --without-tty` → **482 test, 482 lolos** (3037 assertion).
+- `php vendor/bin/pint --test` → passed.
+- `php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress` → 0 error.
+- `npm run build` → berhasil.
+
+### Catatan untuk backend
+- `DokumenMitra` → tabel `dokumen` (`uuid`, `mitra_id`, `jenis_berkas`,
+  `tanggal_disetujui`, `berkas_path`, `berkas_nama_asli`, `status`); berkas di
+  disk privat, unduh lewat controller ber-Policy dengan
+  `X-Content-Type-Options: nosniff`.
+- `PengajuanMasuk` → tabel `pengajuan` ber-UUID; hitung tab dengan `GROUP BY
+  status`, paginasi di SQL (jangan kirim semua baris ke halaman).
+- Status pengajuan sebaiknya menjadi enum/kunci di DB, bukan teks bebas; label
+  tampilan tetap dari config/terjemahan.
+- Tambahkan indeks `(status, dibuat_pada)` untuk filter + urutan Inbox.
+
+### Menunggu konfirmasi user
+- Nama route peran Admin Kerja Sama memakai `kerjasama.dokumen` (bukan
+  `admin_kerjasama.dokumen`) agar konsisten dengan seluruh route peran itu;
+  mohon dikonfirmasi bila contoh di brief harus diikuti secara harfiah.
+- Data contoh Dokumen masih di `storage/app/dokumen_mitra.json`; isi & bentuk
+  berkas menunggu fitur 4.
+- Label status memakai istilah Inggris "Pending"/"Approved" sesuai brief,
+  sedangkan "Ditolak" tetap Indonesia — mohon dikonfirmasi bila ingin seragam.
+
+### Langkah berikutnya
+- Fitur 4: isi halaman Dokumen (unggah, simpan di disk privat, unduh
+  ber-otorisasi, pratinjau) serta penyesuaian kolom bila diperlukan.
+
+### Audit Fitur 3 (pasca-selesai)
+
+Diverifikasi ulang dengan test sementara (dihapus setelah audit), cek HTML
+nyata per peran, dan pengukuran layout 390 px di Chrome headless.
+
+Temuan yang **diperbaiki**:
+- `resources/views/admin/inbox.blade.php` — input status pada form pencarian
+  hanya dirender bila halaman dimuat dengan `?status=`; setelah tab diganti
+  lewat JS, submit pencarian memakai status lama. Kini input selalu ada dan
+  nilainya diselaraskan skrip.
+- `resources/views/admin/inbox.blade.php` — tab/paginasi sisi klien tidak
+  memperbarui URL dan tautan "Hapus pencarian" tidak membawa tab aktif,
+  sehingga muat ulang/tombol kembali kehilangan filter. Kini `replaceState`
+  + `href` tautan ikut diselaraskan.
+- `tests/Feature/Fitur3AdminTest.php` — test penjaga untuk kedua perilaku di
+  atas.
+
+Temuan **dibiarkan** (dicatat, bukan bug fungsional):
+- Label campur bahasa "Pending"/"Approved"/"Ditolak" (sesuai brief, menunggu
+  keputusan user).
+- Baris dengan status tak dikenal tetap tampil dengan badge teks asli, tetapi
+  tidak masuk hitungan tab mana pun (hanya "Semua"); data saat ini tidak
+  memuat status seperti itu.
+- `npm run types:check` masih gagal pada berkas Wayfinder hasil generate
+  (di-`gitignore`) dan 3 komponen starter kit tak terpakai — pra-eksisting.
+- Tidak ada skrip `npm run lint`; `npm run check` gagal pada berkas non-JS
+  pra-eksisting (`README.md`, `public/assets/user/css/login.css`).
+
+---
+
+## Fitur 4 — Tinjau Draf Proposal: Setujui, Revisi, dan Halaman Dokumen (SELESAI)
+
+Branch kerja: `feat/fase-1-berkas` (HEAD `aa08fe4`). Commit:
+`feat(draf): review approve dan revisi, halaman dokumen`.
+
+### Ringkasan
+Admin review flow untuk Draf Proposal (setujui / minta revisi), draft yang
+disetujui melengkapi halaman Dokumen, dan mitra melihat status "Bermitra" +
+catatan revisi di dashboard. Tidak ada kata "AI" yang terlihat di mana pun
+(page title, menu, button, breadcrumb, `<title>`).
+
+### Perubahan inti
+1. **Halaman Daftar Draf (`resources/views/admin/draf_proposal.blade.php`):** tulis ulang
+   dengan kolom Nama Mitra, Jenis Berkas (badge `badge-berkas`), Judul,
+   Tanggal Dibuat/Dikirim, Status (badge)`, dan aksi "Tinjau". Pencarian +
+   paginasi dipertahankan; kerangka muat (skeleton) saat pindah halaman.
+2. **Halaman Tinjau (`resources/views/admin/draf_tinjau.blade.php`):** data draf +
+   catatan revisi, pratinjau dokumen resmi via `user.partials.mou-dokumen`, dan
+   dua modal lokal (tanpa CDN): konfirmasi Setujui (CSRF) dan Minta Revisi
+   (catatan wajib, max 500 karakter, counter JS). Aksi hanya pada status
+   `terkirim`; sudah disetujui/perlu revisi tidak dapat diproses ulang.
+3. **Halaman Dokumen (`resources/views/admin/dokumen.blade.php`):** Nama Mitra,
+   Jenis Berkas badge, Tanggal Disetujui, tombol "Lihat" ke `dokumen.lihat`,
+   dan "Unduh Berkas" nonaktif + tooltip "Menunggu backend" + `// TODO-BACKEND`
+   (tanpa library baru).
+4. **Halaman Pratinjau Dokumen (`resources/views/admin/dokumen_lihat.blade.php`):**
+   print CSS (`@media print` sembunyikan sidebar/topbar/bilah cetak), tombol
+   Cetak/Simpan PDF, fallback bila tidak ada referensi draf.
+5. **Sisi mitra:** `MitraController::status` sekarang menyisipkan
+   `DrafMouMitra::statusTerakhirUntuk()`, sehingga `user/status.blade.php`
+   menunjukkan "Bermitra" atau catatan revisi; `user/mou-buat-lihat.blade.php`
+   menampilkan label status via `DrafMouMitra::labelStatus()` + catatan revisi.
+
+### File
+DIBUAT
+- `resources/views/admin/draf_tinjau.blade.php` — pratinjau + modal setujui/revisi.
+- `resources/views/admin/dokumen_lihat.blade.php` — pratinjau dokumen + print CSS.
+- `tests/Feature/Fitur4DrafReviewTest.php` — 18 test (88 assertion).
+
+DIUBAH
+- `resources/views/admin/draf_proposal.blade.php` — kolom baru, tidak ada "AI".
+- `resources/views/admin/dokumen.blade.php` — Lihat unduh-dinonaktifkan.
+- `resources/views/user/status.blade.php` — alert Bermitra + catatan revisi.
+- `resources/views/user/mou-buat-lihat.blade.php` — label status + catatan revisi.
+- `public/assets/user/css/mitra.css` — class `.mitra-alert-info`.
+- `app/Http/Controllers/MitraController.php` — `status()` tambah drafTerakhir/bermitra/perluRevisi.
+- `app/Support/Mou/DrafMouMitra.php` — PHPDoc tipe pada `tanggalKirim()` (PHPStan).
+- `tests/Feature/AdminDrafMasaAktifTest.php` — `DrafMitra` → `DrafMouMitra`, kolom baru, tidak ada "AI".
+- `tests/Feature/JenisBerkasTest.php` — sertakan `DrafMouMitra::path()` di denganDataDemo.
+- `tests/Feature/Auth/MatriksAksesTest.php` — aksi `draf_proposal.setujui`/`revisi` pada matriks.
+
+DIHAPUS
+- `resources/views/admin/draf_proposal.blade.php` lama (diganti tulis ulang ke atas).
+
+### Keamanan (bagian 5)
+- [x] Hanya `superadmin` & `admin_kerjasama`; `admin_only` middleware 404 untuk peran
+  lain dan lintas prefix (`Fitur4DrafReviewTest`).
+- [x] Draft hanya diproses bila status `terkirim`; ganda ditolak; tidak ada duplikasi
+  Dokumen (`ubahStatusTinjau`, `DrafMouMitra`).
+- [x] Catatan revisi wajib, max 500 karakter (`MintaRevisiDrafRequest`), tag dibuang
+  (`strip_tags`), output di-escape Blade; payload `<script>` tidak muncul mentah di HTML.
+- [x] UUID route key (`whereUuid`) di semua route draf/dokumen; BOLA/IDOR dicegah.
+- [x] Rate limiter `draf-review` (20/menit per nama admin + IP) pada setujui & revisi.
+- [x] CSRF pada semua form modal; kesan aktivitas `draf_proposal.setujui`/`revisi`
+  (aktor, waktu, target, role) via `LogAktivitas`.
+- [x] Setujui membuat entri `DokumenMitra` (`draf_id` referensi); mitra `Bermitra`.
+- [x] Tidak ada kata "AI" terlihat (grep `AI`/`Draf Proposal AI`/`Generator` → nol di view yang diubah).
+
+### Pengecekan
+- `php artisan test --without-tty` → **500 test, 500 lolos** (3157 assertion).
+- `vendor/bin/pint --test` → passed.
+- `vendor/bin/phpstan analyse` → passed, 0 error.
+- `npm run build` → berhasil.
+- `npm run types:check` → 48 error pra-eksisting (Wayfinder generate + starter kit),
+  tidak ada dari berkas fase ini.
+
+### Perbaikan terakhir (demo siap)
+- `resources/views/layouts/admin.blade.php`: render `session('toast')` agar toast
+  persetujuan draf ("Draf disetujui! ...") tampil saat redirect kembali ke daftar draf.
+- `resources/views/admin/draf_tinjau.blade.php`: tombol Konfirmasi berlabel
+  "Approve (Setujui)" sesuai spesifikasi; modal konfirmasi lokal tanpa CDN.
+- Semua 18 test Fitur4DrafReviewTest, 500 test seluruhnya, pint, dan phpstan (0 error)
+  lolos setelah perbaikan.
+
+### Keamanan (bagian 5) — semua terpenuhi & diuji
+- [x] Hanya superadmin & admin_kerjasama; admin_konten/developer/mitra ditolak 404
+      (Fitur4DrafReviewTest).
+- [x] Draf akan diproses hanya bila status `terkirim`; approve kedua ditolak tanpa
+      duplikasi Dokumen; UUID route key (`whereUuid`) di semua route draf/dokumen.
+- [x] Catatan revisi wajib, maks 500 karakter, `strip_tags`, output di-escape Blade;
+      payload `<script>` tidak muncul mentah di HTML.
+- [x] Rate limiter `draf-review` (20/menit per nama admin + IP) pada setujui & revisi.
+- [x] CSRF pada semua form modal; LogAktivitas mencatat aktor/role/waktu/target
+      (draf_proposal.setujui / draf_proposal.revisi).
+- [x] Setujui membuat entri DokumenMitra (referensi draf) + mitra Bermitra.
+- [x] Tanpa kata "AI" pada teks tampil (judul/ menu / tombol / breadcrumb / `<title>`).
+
+### Pengecekan (AGENTS.md bagian 7)
+- php artisan test: 500 lolos / 3157 assertion.
+- vendor/bin/pint --test: passed.
+- vendor/bin/phpstan analyse: 0 error.
+- npm run build: berhasil.
+
+### Menunggu konfirmasi user
+- Prefix route `kerjasama.dokumen` vs `admin_kerjasama.dokumen` belum dikonfirmasi
+  (diikuti konvensi existing).
+- Sesuai AGENTS.md bagian 4 butir 8, konfirmasi apakah akun mitra baru wajib mengganti
+  password saat login pertama (belum relevan fitur 4, dicatat lanjutan).
+
+### Langkah berikutnya
+- Menunggu perintah "Lanjut" untuk fase berikutnya (belum ditentukan; jangan menambahkan
+  fitur di luar spesifikasi).
+
+## Fitur 5 — Masa Aktif Mitra: Tanggal Terpisah, Indikator H-20, Akses Pasca-Berakhir (SELESAI)
+
+Branch kerja: `feat/fase-1-berkas`. Commit:
+`feat(masa-aktif): tanggal terpisah, indikator h-20, akses pasca-berakhir`.
+
+### Ringkasan
+Tabel admin kini memisahkan tanggal awal dan tanggal berakhir. Status dihitung
+dari tanggal (bukan string tersimpan) memakai satu helper bersama untuk admin dan
+mitra, dengan ambang 20 hari dari config. Mitra yang masa aktifnya berakhir tetap
+dapat membuka seluruh fitur; halaman status menampilkan banner bantuan, bukan
+penguncian.
+
+### Perubahan inti
+1. **Satu sumber perhitungan.** `StatusKerjasama` memakai zona waktu
+   `Asia/Jakarta`, ambang `config('kerjasama.ambang_segera_berakhir_hari')` (20),
+   dan label: `Aktif`, `Akan Berakhir (N Hari Lagi)`, `Berakhir Hari Ini`
+   (sisa 0), `Masa Aktif Berakhir` (sudah lewat). Konstanta `LABEL` statis
+   diganti method `label()` karena label segera butuh angka sisa hari.
+2. **Config.** Ambang pindah dari `config/mitra.php` (90) ke
+   `config/kerjasama.php` (20); tidak ada angka ambang yang ditulis di view.
+3. **Tabel admin** (`admin/masa_aktif.blade.php`): kolom Nama Instansi (badge
+   jenis berkas), Tanggal Awal Bermitra, Tanggal Berakhir Bermitra, Status Masa
+   Aktif, Aksi. Tanggal tampil `d M Y`; label status memakai label bersama.
+   `Aktif` memakai badge netral (bukan hijau), `Akan Berakhir` kuning,
+   `Masa Aktif Berakhir` merah. Skeleton/error colspan disesuaikan (5 kolom).
+4. **Data contoh** (`MasaAktifMitra::seed()`): 3 baris relatif hari ini —
+   120 hari tersisa, 15 hari tersisa, dan 30 hari sudah lewat — masing-masing
+   dengan jenis berkas MoU/PKS/IA.
+5. **Area mitra** (`user/status.blade.php`): tanggal awal dan berakhir
+   dipisah; badge memakai label bersama; banner `role="status"` dengan teks
+   persis yang diminta dan tombol "Ajukan Draf Proposal" ke
+   `route('mitra.mou.buat')` hanya saat kondisi berakhir. Alert merah lama
+   untuk kondisi berakhir dihapus agar tidak berulang.
+6. **Tanpa penguncian fitur.** Tidak ada route/menu/tombol mitra yang
+   di-disable berdasarkan status; seluruh halaman mitra tetap 200 saat
+   berakhir (diuji). Satu-satunya penanda adalah banner informatif.
+7. **CSS.** `panel.css` menambah `.badge-neutral`; `mitra.css` menambah
+   `.mitra-banner` dan mengubah badge `aktif` menjadi netral.
+
+### File
+DIBUAT
+- `tests/Feature/Fitur5MasaAktifTest.php` — 15 test: ambang H-20 (21/20/1/0/-1),
+  3 data contoh relatif, kolom tanggal admin, banner hanya saat berakhir,
+  akses semua halaman mitra saat berakhir, dan modal admin + label mitra.
+
+DIUBAH
+- `app/Support/StatusKerjasama.php` — zona waktu Asia/Jakarta, ambang config
+  kerjasama, `hariIni()`, `label()`, keterangan tanggal.
+- `app/Support/MasaAktifMitra.php` — seed 3 kondisi + jenis berkas, tanggal
+  pembaruan memakai `StatusKerjasama::hariIni()`.
+- `config/kerjasama.php` — `ambang_segera_berakhir_hari => 20`.
+- `config/mitra.php` — blok ambang lama dihapus (satu sumber).
+- `resources/views/admin/masa_aktif.blade.php` — dua kolom tanggal, label bersama,
+  badge netral.
+- `resources/views/user/status.blade.php` — banner pasca-berakhir, tanggal
+  terpisah, catatan ambang, perbaikan teks "Dicatat pada".
+- `app/Http/Controllers/MitraController.php` — pratinjau memakai zona acuan dan
+  `segera` = 10 hari (agar tetap di bawah ambang 20).
+- `public/assets/admin/css/panel.css` — `.badge-neutral`.
+- `public/assets/user/css/mitra.css` — `.mitra-banner`, badge aktif netral.
+- `tests/Feature/AdminDrafMasaAktifTest.php` — header kolom & label baru.
+- `tests/Feature/AreaMitraTest.php` — ambang 20, label baru, banner berakhir.
+- `tests/Feature/JenisBerkasTest.php` — masa aktif kini memakai badge jenis berkas nyata.
+
+### Keamanan (bagian 5)
+- [x] Status dihitung dari data tersimpan; label selalu berupa teks (bukan warna
+      saja) dan output di-escape Blade.
+- [x] Ambang dari config, bukan angka tersebar di view; zona waktu eksplisit.
+- [x] Tidak ada penguncian akses berbasis status yang bisa disalahgunakan:
+      seluruh route mitra tetap melalui middleware `mitra.only` dan tetap 200.
+- [x] Banner memakai `role="status"` (tanpa auto-focus/redirect) dan tautan
+      dibuat lewat `route()`.
+- [x] Modal admin tetap memvalidasi `uuid`, `date_format:Y-m-d`, dan
+      `after_or_equal` di server; hanya mengubah baris yang cocok.
+
+### Pengecekan (AGENTS.md bagian 7)
+- `php artisan test` → **515 test, 515 lolos** (3213 assertion).
+- `php vendor/bin/pint --test` → passed.
+- `php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress` → 0 error.
+- `npm run build` → berhasil (2282 modul).
+
+### Catatan untuk backend
+- `MasaAktifMitra` masih JSON demo. Saat pindah ke tabel, jadikan tanggal
+  `date` dan hitung status di accessor/service yang sama; jangan simpan label.
+- Halaman mitra masih memakai tanggal dari session/`DataDemo`, sedangkan tabel
+  admin memakai `MasaAktifMitra`. Keduanya memakai perhitungan yang sama, tetapi
+  sumber datanya belum disatukan. Saat backend: hubungkan identitas mitra ke
+  baris masa aktif (mis. `mitra_id`) agar perubahan admin langsung terlihat.
+- Zona `Asia/Jakarta` ditetapkan di helper; pertimbangkan `APP_TIMEZONE` bila
+  deployment memakai zona lain.
+
+### Menunggu konfirmasi user
+- Apakah durasi default dan aturan perpanjangan sudah final (belum berubah di
+  fitur ini).
+- Sumber data tunggal masa aktif admin ↔ mitra menunggu keputusan backend.
+
+### Langkah berikutnya
+- Menunggu perintah "Lanjut" untuk fase berikutnya.
+
+## Fitur 6 - Panel Admin Tidak Ditautkan dari Halaman Publik (SELESAI)
+
+### Tujuan
+Menutup jalur penemuan panel admin dari halaman publik. Pintu admin hanya
+dibuka dengan mengetik URL-nya sendiri, dan seluruh tautan internal panel
+dibangun dari nama route (bukan path literal), sehingga prefix dari `.env`
+bisa diganti tanpa menghasilkan tautan 404.
+
+### Temuan dan keputusan
+1. **Tidak ada tautan admin di view publik.** Audit `landing`, `berita-detail`,
+   `artikel-tag`, `pengajuan`, `login`, `header`, `footer-komdigi`, dan
+   `navbar-app` tidak menemukan tautan ke `/superadmin`, `/admin-kerjasama`,
+   `/admin-konten`, atau `/admin-mitrakerjasama`. Karena itu tidak ada view
+   publik yang perlu dihapus; pengamanannya dibuat sebagai test regresi.
+2. **Satu sumber prefix.** `app/Support/AdminAkses` + `config/admin_akses.php`
+   tetap menjadi sumber path/nama route. View admin memakai
+   `route()`/`AdminAkses::path()`; tidak ada path admin literal di view/JS
+   non-generated.
+3. **Hasil generate Wayfinder dikecualikan.** `resources/js/actions/**`,
+   `resources/js/routes/**`, dan `resources/js/wayfinder/**` memang memuat URL
+   absolut dari tabel route dan dibangun ulang oleh `npm run build`. Scanner
+   sumber hanya memeriksa berkas yang ditulis tangan.
+4. **robots.txt bersih.** `public/robots.txt` hanya berisi `User-agent: *` dan
+   `Disallow:`; tidak menyebut path panel. Halaman login admin tetap memakai
+   `meta robots noindex, nofollow` dan middleware `HideAdmin` menambah
+   `X-Robots-Tag: noindex, nofollow, noarchive`.
+5. **Test prefix dari env.** Test mengganti `SUPERADMIN_PATH`,
+   `ADMIN_KERJASAMA_PATH`, dan `ADMIN_KONTEN_PATH` dengan nilai acak, mem-boot
+   ulang aplikasi, lalu memastikan halaman login dan menu panel memakai prefix
+   baru (bukan 404). Repositori `Env` direset agar nilai uji tidak ditimpa
+   `.env`; aplikasi asli dikembalikan agar transaksi `RefreshDatabase` tetap
+   ditutup pada koneksi yang benar.
+
+### File
+DIBUAT
+- `tests/Feature/Fitur6AdminTersembunyiTest.php` — 4 test: halaman publik tanpa
+  prefix admin (beranda, pengajuan, login mitra, tag, feed, detail, 404),
+  scanner sumber view/JS, prefix acak dari env, serta robots.txt + noindex.
+
+DIUBAH
+- `tests/Feature/Fitur3AdminTest.php` — URL admin literal diganti `route()` /
+  `AdminAkses::path()`.
+- `tests/Feature/JenisBerkasTest.php` — URL admin literal diganti `route()`.
+- `tests/Feature/Auth/AdminKontenTest.php` — daftar tautan terlarang/diizinkan
+  memakai `route()`.
+- `tests/Feature/Auth/MatriksAksesTest.php` — URL dan form aksi memakai
+  `route()`, termasuk placeholder `__ID__`.
+- `tests/Feature/Auth/AuditSesiPeranTest.php` — URL lintas peran memakai
+  `route()`; label langkah tidak lagi memuat path literal.
+- `tests/Feature/Auth/PintuMasukTest.php` — beranda peran memakai
+  `route('superadmin.beranda')` / `route('kerjasama.beranda')`.
+- `tests/Feature/Auth/SessionPerPeranTest.php` — kasus `superadmin-lain`
+  dibangun dari `AdminAkses::path('superadmin')`.
+- `tests/Feature/AdminDrafMasaAktifTest.php` — komentar header tidak lagi
+  menulis path literal.
+
+### Keamanan (bagian 5)
+- [x] Halaman publik tidak memuat prefix panel admin mana pun; diuji sebagai
+      tamu untuk beranda, pengajuan, login mitra, tag, feed, detail artikel,
+      dan 404.
+- [x] Sumber view/JS non-generated tidak menulis URL admin literal; test
+      scanner gagal jika ada pelanggaran baru.
+- [x] Prefix panel tetap dibaca dari `.env`; test dengan nilai acak membuktikan
+      login dan menu tidak 404 saat prefix diganti.
+- [x] `robots.txt` tidak menyebut path admin; login admin tetap `noindex`.
+- [x] Tidak ada URL langsung ke file/dokumen yang ditambahkan di fitur ini.
+
+### Pengecekan (AGENTS.md bagian 7)
+- `php artisan test` → **518 test, 518 lolos** (3290 assertion).
+- `php vendor/bin/pint --test` → passed.
+- `php -d memory_limit=1G vendor/bin/phpstan analyse --no-progress` → 0 error.
+- `npm run build` → berhasil (2282 modul).
+
+### Catatan untuk backend
+- Prefix panel masih berupa konfigurasi `.env` dan peta peran di
+  `config/admin_akses.php`; saat peran pindah ke tabel `users`, path/nama route
+  tidak perlu berubah, cukup sumber datanya.
+- Wayfinder menghasilkan URL absolut dari route; jika nanti panel admin dipindah
+  ke aplikasi terpisah, hasil generate itu perlu disesuaikan, bukan ditambal
+  dengan path literal.
+- `robots.txt` saat ini statis. Bila nanti ada sitemap dinamis, pastikan
+  generatornya tidak memasukkan route panel.
+
+### Menunggu konfirmasi user
+- Tidak ada keputusan produk baru di fitur ini.
+
+### Langkah berikutnya
+- Menunggu perintah "Lanjut" untuk fase berikutnya.
+
+
+
+---
+
+## Audit akhir sebelum push (7 Desember 2026)
+
+### Masalah yang ditemukan dan diperbaiki
+- `resources/views/admin/inbox.blade.php` - atribut `data-row-*` membaca kunci
+  yang bisa tidak ada pada data lama (mis. `pembiayaan`, `jenis_instansi`),
+  menyebabkan 500 pada halaman Inbox untuk pengajuan lama. Semua atribut diberi
+  cadangan `?? ''` (27 test yang gagal jadi lolos).
+- `resources/views/admin/dashboard.blade.php` - templat URL di JS masih memakai
+  `['id' => '__ID__']` padahal parameter route sudah `{uuid}`; diganti ke
+  `['uuid' => '__ID__']` (6 test yang gagal jadi lolos).
+- `routes/web.php`, `routes/superadmin.php` - `->whereUuid('uuid')` dihapus dari
+  route draf MoU mitra dan keputusan perpanjangan. Data lama di `storage/app/*.json`
+  masih ber-id non-UUID sehingga `whereUuid` menghasilkan 404. Otorisasi tetap
+  dijaga oleh `DrafMouMitra::milik()` / `cariMilikSendiri()` dan status permohonan.
+- `.gitignore` - menambahkan `/hasil-test.txt` (keluaran uji lokal, bukan sumber).
+
+### File
+DIUBAH:
+- `resources/views/admin/inbox.blade.php` - cadangan nilai `data-row-*`.
+- `resources/views/admin/dashboard.blade.php` - kunci parameter `uuid` pada templat URL.
+- `resources/views/admin/_cms.blade.php` - data-attribute pengganti `onclick` JSON.
+- `resources/views/admin/template_mou.blade.php` - konfirmasi reset tanpa `onsubmit` inline.
+- `resources/views/layouts/user-public.blade.php` - `@yield('meta')` untuk halaman anak.
+- `app/Http/Controllers/MitraController.php` - parameter route diganti nama `$uuid`.
+- `routes/web.php`, `routes/superadmin.php`, `routes/admin_kerja.php` - penamaan parameter + catatan.
+- `.gitignore`, `docs/PROGRESS.md`.
+
+### Pengecekan (AGENTS.md bagian 7)
+- `./vendor/bin/pint --test` - passed.
+- `./vendor/bin/phpstan analyse` (level 7) - 0 error.
+- `php artisan test` - 512 test, 512 lolos, 3269 assertion.
+- `php artisan route:list` - 116 route; `php artisan view:cache` - semua Blade terkompilasi.
+- `npm run build` - berhasil.
+- `npx tsc --noEmit` - GAGAL, sisa pra-ada (bukan dari perubahan ini): `resources/js/components/app-header.tsx`, `resources/js/layouts/auth/auth-card-layout.tsx`, `resources/js/layouts/auth/auth-split-layout.tsx` (impor `@/routes` yang tidak ada) serta berkas generated wayfinder `resources/js/actions/**` dan `resources/js/routes/**` (tipe `query` pada `Method`). Build aplikasi tidak terpengaruh.
+
+### Catatan untuk backend
+- `PengajuanMasuk` masih memakai id berurutan (1,2,3,4) di berkas JSON, jadi route
+  `inbox/{id}` belum UUID. Ganti ke UUID saat pindah ke tabel DB (lihat TODO-BACKEND
+  di `routes/admin_kerja.php`).
+- Draf MoU lama di `storage/app/draf_mou_mitra.json` masih ber-id non-UUID; draf baru
+  sudah UUID. Migrasi data diperlukan sebelum `whereUuid` boleh dipasang kembali.
+- `npm run types:check` perlu dibereskan terpisah: hapus sisa komponen starter kit
+  yang tidak dipakai atau perbarui tipe wayfinder.

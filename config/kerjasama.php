@@ -21,6 +21,17 @@ return [
 
     /*
     |----------------------------------------------------------------------
+    | Ambang "Akan Berakhir" masa aktif mitra
+    |----------------------------------------------------------------------
+    | Sisa hari 0 sampai nilai ini (inklusif) dianggap "Akan Berakhir".
+    | Lebih dari nilai ini = Aktif. Tanggal berakhir yang sudah lewat =
+    | Masa Aktif Berakhir. Dipakai App\Support\StatusKerjasama dan berlaku
+    | sama untuk halaman admin maupun area mitra.
+    */
+    'ambang_segera_berakhir_hari' => 20,
+
+    /*
+    |----------------------------------------------------------------------
     | Bidang kerja sama yang diminati — SATU sumber
     |----------------------------------------------------------------------
     | Dipakai oleh form pengajuan, halaman mitra, validasi server, dan
@@ -67,6 +78,65 @@ return [
             'jenis_dokumen' => 'Perjanjian Kerja Sama',
             'template' => 'pks_beasiswa_talenta_digital',
             'aktif' => true,
+        ],
+    ],
+
+    /*
+    |----------------------------------------------------------------------
+    | Jenis berkas kerja sama — SATU sumber
+    |----------------------------------------------------------------------
+    | Dipakai form pengajuan, validasi server, badge tabel, dan halaman mitra.
+    | Tiap item:
+    |   kode             : disimpan di data & divalidasi server.
+    |   label            : teks badge (selalu tampil, tidak bergantung warna).
+    |   warna            : biru | ungu | hijau (kelas badge, lihat JenisBerkas).
+    |   deskripsi_singkat: satu baris penjelas pada kartu pilihan.
+    */
+    'jenis_berkas' => [
+        'MoU' => [
+            'kode' => 'MoU',
+            'label' => 'MoU',
+            'warna' => 'biru',
+            'deskripsi_singkat' => 'Nota Kesepahaman: kesepakatan umum kerja sama sebelum perjanjian rinci.',
+        ],
+        'PKS' => [
+            'kode' => 'PKS',
+            'label' => 'PKS',
+            'warna' => 'ungu',
+            'deskripsi_singkat' => 'Perjanjian Kerja Sama: rincian kegiatan, kewajiban, dan jangka waktu.',
+        ],
+        'IA' => [
+            'kode' => 'IA',
+            'label' => 'IA',
+            'warna' => 'hijau',
+            'deskripsi_singkat' => 'Implementation Arrangement: petunjuk teknis pelaksanaan kerja sama.',
+        ],
+    ],
+
+    /*
+    |----------------------------------------------------------------------
+    | Status pengajuan kerja sama — SATU sumber label
+    |----------------------------------------------------------------------
+    | Kunci = nilai status internal yang tersimpan (huruf kecil). Label tampil
+    | di tab filter dan badge Inbox Pengajuan; warna memakai kelas badge admin
+    | yang sudah ada (success | warning | danger).
+    |
+    | Pemetaan yang berlaku: menunggu -> Pending, disetujui -> Approved,
+    | ditolak -> Ditolak. Status di luar peta ini tidak dibuatkan tab, tetapi
+    | barisnya tetap tampil dengan label aslinya agar data lama tidak error.
+    */
+    'status_pengajuan' => [
+        'menunggu' => [
+            'label' => 'Pending',
+            'warna' => 'warning',
+        ],
+        'disetujui' => [
+            'label' => 'Approved',
+            'warna' => 'success',
+        ],
+        'ditolak' => [
+            'label' => 'Ditolak',
+            'warna' => 'danger',
         ],
     ],
 ];

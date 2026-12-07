@@ -2,15 +2,15 @@
 @push('styles')
     <x-asset path="assets/user/css/mou-dokumen.css" />
 @endpush
-@section('title', 'Buat MoU')
+@section('title', 'Buat Berkas')
 
 @section('content')
     <div>
-        <a href="{{ route('mitra.mou') }}" class="reader-back">&larr; Daftar MoU</a>
+        <a href="{{ route('mitra.mou') }}" class="reader-back">&larr; Daftar Berkas</a>
     </div>
 
     <p class="mitra-lead">
-        Buat MoU sesuai bidang kerja sama pengajuan Anda. Bidang dan template dipilih otomatis oleh sistem.
+        Buat berkas kerja sama sesuai bidang pengajuan Anda. Bidang dan template dipilih otomatis oleh sistem.
     </p>
 
     @if ($pesan !== null)
@@ -27,7 +27,7 @@
 
     @if ($template !== null)
         <section class="mitra-card" aria-labelledby="judul-buat-mou">
-            <h2 class="mitra-card-title" id="judul-buat-mou">Buat MoU Bidang {{ $bidang['kode'] }}</h2>
+            <h2 class="mitra-card-title" id="judul-buat-mou">Buat Berkas Bidang {{ $bidang['kode'] }}</h2>
             <p class="draf-mou-bidang">Template terpakai: <strong>{{ $template['nama'] }}</strong> ({{ $template['status'] }})</p>
         </section>
 
@@ -49,7 +49,7 @@
         <form method="POST" action="{{ route('mitra.mou.buat.simpan') }}">
             @csrf
             <section class="mitra-card" aria-labelledby="judul-lengkapi">
-                <h3 class="mitra-card-title" id="judul-lengkapi">Lengkapi Data MoU</h3>
+                <h3 class="mitra-card-title" id="judul-lengkapi">Lengkapi Data Berkas</h3>
                 <p class="field-help">Bagian bertanda [ISI ...] pada pratinjau akan tersorot hingga dilengkapi.</p>
 
                 <div class="form-grid">

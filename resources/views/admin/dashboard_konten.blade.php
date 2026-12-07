@@ -22,7 +22,7 @@
                 <tbody>
                     @forelse ($mitraDiterima as $m)
                         <tr>
-                            <td><b class="cell-strong">{{ $m['instansi'] }}</b></td>
+                            <td><b class="cell-strong">{{ $m['instansi'] }}</b> <x-badge-berkas :kode="$m['jenis_berkas'] ?? null" /></td>
                             <td class="cell-muted">{{ $m['bidang'] !== '' ? $m['bidang'] : '—' }}</td>
                             <td><span class="badge badge-success">{{ $m['status'] }}</span></td>
                             <td class="cell-muted">

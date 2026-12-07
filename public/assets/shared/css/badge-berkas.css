@@ -1,0 +1,51 @@
+/* ==========================================================================
+   BADGE JENIS BERKAS (MoU / PKS / IA)
+   Satu-satunya salinan gaya badge jenis berkas. Dipakai komponen
+   resources/views/components/badge-berkas.blade.php di area admin & mitra.
+   Warna TIDAK sendirian: teks kode selalu tampil (label dari config).
+   Kontras teks/latar >= 7:1 (AAA) untuk ketiga varian: biru 8.4, ungu 8.4,
+   hijau 7.4. Jangan turunkan ke token yang lebih terang tanpa hitung ulang.
+   ========================================================================== */
+
+.badge-berkas {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  margin-left: var(--space-2);
+  padding: 1px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* Biru — MoU. */
+.badge-berkas--biru {
+  background-color: var(--brand-100);
+  border-color: var(--brand-600);
+  color: var(--brand-700);
+}
+
+/* Ungu — PKS. */
+.badge-berkas--ungu {
+  background-color: #EFEAFB;
+  border-color: #6D4AB8;
+  color: #4C2E92;
+}
+
+/* Hijau - IA. Teks #0F5A38 (bukan success-700) agar rasio >= 7:1 terhadap
+   success-50; varian biru & ungu memakai token yang sudah >= 8:1. */
+.badge-berkas--hijau {
+  background-color: var(--success-50);
+  border-color: var(--success);
+  color: #0F5A38;
+}
+
+.badge-berkas-kosong {
+  margin-left: var(--space-2);
+  color: var(--text-muted);
+}

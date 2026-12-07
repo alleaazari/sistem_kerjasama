@@ -124,6 +124,8 @@ final class StrukturTemplateMou
      */
     public static function untukBidang(string $kodeBidang): ?array
     {
+        // KONFIRMASI DOSEN: pemilihan template per bidang masih menunggu
+        // keputusan dosen; jangan ubah pemetaan sebelum ada keputusan.
         $kodeTemplate = self::pemetaan()[$kodeBidang] ?? 'kerangka_umum';
 
         return self::untuk($kodeTemplate);

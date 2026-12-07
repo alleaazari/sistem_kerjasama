@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Support\AturanPic;
 use App\Support\BidangKerjasama;
+use App\Support\JenisBerkas;
 use App\Support\Wilayah;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -45,6 +46,7 @@ class StorePengajuanRequest extends FormRequest
             }],
             'alamat' => 'required|string',
             'bidang' => ['required', 'string', Rule::in(BidangKerjasama::kode())],
+            'jenis_berkas' => ['required', 'string', Rule::in(JenisBerkas::kode())],
             'metode_pelatihan' => 'required|string',
             'pembiayaan' => 'required|string',
         ], AturanPic::rules());
@@ -64,6 +66,9 @@ class StorePengajuanRequest extends FormRequest
             'bidang.required' => 'Bidang kerja sama wajib dipilih.',
             'bidang.string' => 'Bidang kerja sama tidak valid.',
             'bidang.in' => 'Bidang kerja sama tidak dikenali.',
+            'jenis_berkas.required' => 'Jenis berkas wajib dipilih.',
+            'jenis_berkas.string' => 'Jenis berkas tidak valid.',
+            'jenis_berkas.in' => 'Jenis berkas tidak dikenali. Pilih MoU, PKS, atau IA.',
             'metode_pelatihan.required' => 'Metode pelatihan wajib dipilih.',
             'pembiayaan.required' => 'Skema pembiayaan (APBD / APBN / Cost Sharing) wajib dipilih.',
         ]);

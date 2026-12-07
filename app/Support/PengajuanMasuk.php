@@ -16,6 +16,9 @@ use Illuminate\Support\Str;
  */
 final class PengajuanMasuk
 {
+    /** Jumlah baris per halaman di Inbox Pengajuan. */
+    public const PER_HALAMAN = 10;
+
     /** Data contoh saat berkas belum ada. */
     public const CONTOH = [
         ['id' => 1, 'instansi' => 'Pemerintah Provinsi Jawa Barat', 'organisasi' => 'Dinas Komunikasi dan Informatika', 'pic' => 'Rina Wulandari', 'email' => 'rina@jabarprov.go.id', 'telp' => '0812-3456-7890', 'status' => 'Menunggu', 'bidang' => 'VSGA'],
@@ -60,6 +63,55 @@ final class PengajuanMasuk
             self::path(),
             json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)
         );
+    }
+
+    /**
+     * Saring pengajuan menurut instansi, organisasi, PIC, atau email.
+     * Pencarian tidak mengubah urutan data tersimpan.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function cariKata(string $kata): array
+    {
+        $kata = mb_strtolower(trim($kata));
+
+        if ($kata === '') {
+            return self::all();
+        }
+
+        return array_values(array_filter(
+            self::all(),
+            function (array $row) use ($kata): bool {
+                $bahan = mb_strtolower(implode(' ', [
+                    (string) ($row['instansi'] ?? ''),
+                    (string) ($row['organisasi'] ?? ''),
+                    (string) ($row['pic'] ?? ''),
+                    (string) ($row['email'] ?? ''),
+                ]));
+
+                return str_contains($bahan, $kata);
+            }
+        ));
+    }
+
+    /**
+     * Satu halaman hasil saring (fallback tanpa JavaScript).
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return array{data: array<int, array<string, mixed>>, total: int, halaman: int, halaman_akhir: int}
+     */
+    public static function halaman(array $rows, int $halaman, int $perHalaman = self::PER_HALAMAN): array
+    {
+        $total = count($rows);
+        $halamanAkhir = max(1, (int) ceil($total / $perHalaman));
+        $halaman = min(max(1, $halaman), $halamanAkhir);
+
+        return [
+            'data' => array_slice($rows, ($halaman - 1) * $perHalaman, $perHalaman),
+            'total' => $total,
+            'halaman' => $halaman,
+            'halaman_akhir' => $halamanAkhir,
+        ];
     }
 
     /**

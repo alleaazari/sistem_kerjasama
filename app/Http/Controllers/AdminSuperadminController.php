@@ -6,6 +6,7 @@ use App\Http\Requests\SimpanPemetaanMouRequest;
 use App\Http\Requests\SimpanPengaturanMouRequest;
 use App\Http\Requests\SimpanTemplateBlokRequest;
 use App\Support\AdminAkses;
+use App\Support\ArtikelTaxonomy;
 use App\Support\BidangKerjasama;
 use App\Support\LandingCms;
 use App\Support\LogAktivitas;
@@ -13,6 +14,7 @@ use App\Support\MasaAktifMitra;
 use App\Support\Mou\PendaftaranPlaceholder;
 use App\Support\Mou\RendererDokumen;
 use App\Support\Mou\StrukturTemplateMou;
+use App\Support\ParameterKueri;
 use App\Support\PengajuanMasuk;
 use App\Support\StatusKerjasama;
 use Illuminate\Http\RedirectResponse;
@@ -46,7 +48,7 @@ class AdminSuperadminController extends Controller
         $kodeDaftar = array_keys($semua);
         sort($kodeDaftar);
 
-        $dipilih = (string) $request->query('kode', '');
+        $dipilih = ParameterKueri::teks($request->query('kode'));
         if (! in_array($dipilih, $kodeDaftar, true)) {
             $dipilih = $kodeDaftar[0] ?? '';
         }
@@ -251,11 +253,11 @@ class AdminSuperadminController extends Controller
     public function aktivitas(Request $request): View
     {
         $filter = [
-            'peran' => (string) $request->query('peran', ''),
-            'aksi' => (string) $request->query('aksi', ''),
-            'dari' => (string) $request->query('dari', ''),
-            'sampai' => (string) $request->query('sampai', ''),
-            'q' => (string) $request->query('q', ''),
+            'peran' => ParameterKueri::teks($request->query('peran')),
+            'aksi' => ParameterKueri::teks($request->query('aksi')),
+            'dari' => ParameterKueri::teks($request->query('dari')),
+            'sampai' => ParameterKueri::teks($request->query('sampai')),
+            'q' => ParameterKueri::teks($request->query('q')),
         ];
 
         // Tanggal dari URL dipakai untuk menyaring, jadi wajib berformat benar.
@@ -325,6 +327,7 @@ class AdminSuperadminController extends Controller
             $mitraDiterima[] = [
                 'instansi' => $instansi,
                 'bidang' => BidangKerjasama::label($kodeBidang) ?: $kodeBidang,
+                'jenis_berkas' => (string) ($pengajuan['jenis_berkas'] ?? ''),
                 // Status pengajuan: seluruh baris di sini sudah disetujui.
                 'status' => (string) $pengajuan['status'],
                 // Kondisi masa aktif; hanya keadaan mendesak yang diberi warna.
@@ -423,6 +426,9 @@ class AdminSuperadminController extends Controller
             'konten' => $request->input('konten', ''),
             'tanggal' => now()->translatedFormat('d F Y'),
             'gambar' => $request->input('gambar', ''),
+            // Normalisasi server: klien tidak dipercaya untuk batas/format.
+            'keyword' => ArtikelTaxonomy::keyword($request->input('keyword')),
+            'tags' => ArtikelTaxonomy::tag($request->input('tags')),
         ];
         $cms->save('artikel', array_values($rows));
 
@@ -448,6 +454,8 @@ class AdminSuperadminController extends Controller
             if ((string) $r['id'] === (string) $id) {
                 $r['judul'] = $request->input('judul');
                 $r['konten'] = $request->input('konten', $r['konten'] ?? '');
+                $r['keyword'] = ArtikelTaxonomy::keyword($request->input('keyword'));
+                $r['tags'] = ArtikelTaxonomy::tag($request->input('tags'));
                 break;
             }
         }

@@ -62,7 +62,9 @@ Route::middleware($hanya('dashboard'))->group(function () {
         ]);
     })->name('dashboard');
 
-    Route::post('/dashboard/{id}/setujui', function (Request $request, string $id) {
+    // {uuid} sengaja TANPA whereUuid(): berkas data lama masih menyimpan id non-UUID.
+    // Keputusan tetap dijaga oleh pencarian id + status menunggu, bukan format id.
+    Route::post('/dashboard/{uuid}/setujui', function (Request $request, string $uuid) {
         $request->validate([
             'durasi' => 'required|integer|in:1,2,3',
         ], [
@@ -70,14 +72,14 @@ Route::middleware($hanya('dashboard'))->group(function () {
             'durasi.in' => 'Durasi perpanjangan harus 1, 2, atau 3 tahun.',
         ]);
 
-        $permohonan = PermohonanPerpanjangan::cari($id);
+        $permohonan = PermohonanPerpanjangan::cari($uuid);
 
         if ($permohonan === null || ($permohonan['status'] ?? null) !== PermohonanPerpanjangan::MENUNGGU) {
             return back()->with('error', 'Permohonan tidak ditemukan atau sudah diputuskan sebelumnya.');
         }
 
         // Tanggal berakhir diambil dari data tersimpan, bukan dari input klien.
-        $hasil = PermohonanPerpanjangan::setujui($id, (string) ($permohonan['selesai_lama'] ?? ''), (int) $request->input('durasi'));
+        $hasil = PermohonanPerpanjangan::setujui($uuid, (string) ($permohonan['selesai_lama'] ?? ''), (int) $request->input('durasi'));
 
         if ($hasil === null) {
             return back()->with('error', 'Permohonan tidak ditemukan atau sudah diputuskan sebelumnya.');
@@ -89,7 +91,7 @@ Route::middleware($hanya('dashboard'))->group(function () {
             .$format($hasil['mulai_baru']).' s/d '.$format($hasil['selesai_baru']).'.');
     })->name('dashboard.setujui');
 
-    Route::post('/dashboard/{id}/tolak', function (Request $request, string $id) {
+    Route::post('/dashboard/{uuid}/tolak', function (Request $request, string $uuid) {
         $validated = $request->validate([
             'alasan' => 'required|string|min:10|max:1000',
         ], [
@@ -98,7 +100,7 @@ Route::middleware($hanya('dashboard'))->group(function () {
             'alasan.max' => 'Alasan penolakan maksimal 1000 karakter.',
         ]);
 
-        $hasil = PermohonanPerpanjangan::tolak($id, (string) $validated['alasan']);
+        $hasil = PermohonanPerpanjangan::tolak($uuid, (string) $validated['alasan']);
 
         if ($hasil === null) {
             return back()->with('error', 'Permohonan tidak ditemukan atau sudah diputuskan sebelumnya.');

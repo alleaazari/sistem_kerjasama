@@ -261,6 +261,28 @@
             </div>
 
             <div class="pjn-field">
+                <span class="pjn-label" id="jenis-berkas-label">Jenis Berkas <span class="pjn-required">*</span></span>
+                <p class="pjn-hint">Pilih satu jenis dokumen kerja sama yang akan disiapkan.</p>
+                <div class="pjn-bidang-group pjn-jenisberkas-group" role="radiogroup" aria-labelledby="jenis-berkas-label" aria-required="true">
+                    @foreach (\App\Support\JenisBerkas::daftar() as $kode => $item)
+                    <label class="pjn-bidang-card" for="jenis-berkas-{{ $kode }}">
+                        <input type="radio" id="jenis-berkas-{{ $kode }}" name="jenis_berkas" value="{{ $kode }}" {{ old('jenis_berkas') === $kode ? 'checked' : '' }} class="pjn-bidang-radio" required>
+                        <span class="pjn-bidang-mark" aria-hidden="true"></span>
+                        <span class="pjn-bidang-body">
+                            <span class="pjn-bidang-head">
+                                <span class="pjn-bidang-name">{{ $item['label'] }}</span>
+                            </span>
+                            @if ($item['deskripsi_singkat'] !== '')
+                            <span class="pjn-bidang-desc">{{ $item['deskripsi_singkat'] }}</span>
+                            @endif
+                        </span>
+                    </label>
+                    @endforeach
+                </div>
+                @error('jenis_berkas')<p class="pjn-field-error">{{ $message }}</p>@enderror
+            </div>
+
+            <div class="pjn-field">
                 <label class="pjn-label" for="metode_pelatihan">Metode Pelatihan <span class="pjn-required">*</span></label>
                 <select id="metode_pelatihan" name="metode_pelatihan" class="pjn-input" required>
                     <option value="">-- Pilih Metode --</option>
@@ -1794,7 +1816,7 @@ function pjnSetupSteps() {
 var PJN_STEP_RULES = [
     { card: 'pjn-step-1', fields: ['pddikti-input', 'jenis_instansi', 'organisasi', 'kota', 'provinsi', 'alamat'] },
     { card: 'pjn-step-2', fields: ['pic', 'email', 'telp'] },
-    { card: 'pjn-step-3', fields: ['metode_pelatihan'], groups: ['.pjn-bidang-group', '.pjn-pembiayaan-group'] }
+    { card: 'pjn-step-3', fields: ['metode_pelatihan'], groups: ['.pjn-bidang-group', '.pjn-jenisberkas-group', '.pjn-pembiayaan-group'] }
 ];
 
 function pjnStepFilled(idx) {

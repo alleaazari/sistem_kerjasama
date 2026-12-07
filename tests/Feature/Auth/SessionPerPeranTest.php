@@ -47,8 +47,12 @@ test('prefix cocok sebagai segmen utuh, bukan awalan string', function () {
         'session.path' => '/',
     ]);
 
-    // "superadmin-lain" bukan prefix peran superadmin.
-    (new SessionPerPeran)->handle(Request::create('/superadmin-lain/x', 'GET'), fn () => response('ok'));
+    // Prefix peran tidak boleh cocok sebagai awalan string: "superadmin-lain"
+    // bukan prefix peran superadmin.
+    (new SessionPerPeran)->handle(
+        Request::create('/'.AdminAkses::path('superadmin').'-lain/x', 'GET'),
+        fn () => response('ok')
+    );
 
     expect(config('session.cookie'))->toBe('bawaan-cookie');
 });

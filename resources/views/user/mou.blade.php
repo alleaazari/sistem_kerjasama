@@ -1,5 +1,5 @@
 @extends('layouts.user')
-@section('title', 'MoU')
+@section('title', 'Berkas')
 
 @php
     $badgeClass = function (string $status) {
@@ -12,20 +12,21 @@
 @endphp
 
 @section('content')
-    <p class="mitra-lead" data-anim="naik" data-kelompok="mou">Lihat MoU instansi Anda dan kirim dokumen MoU baru untuk ditinjau admin.</p>
+    <p class="mitra-lead" data-anim="naik" data-kelompok="mou">Lihat berkas kerja sama instansi Anda dan kirim dokumen baru untuk ditinjau admin.</p>
 
     <section class="mitra-card" aria-labelledby="judul-daftar-mou" data-anim="naik" data-kelompok="mou">
-        <h2 class="mitra-card-title" id="judul-daftar-mou">MoU Anda</h2>
+        <h2 class="mitra-card-title" id="judul-daftar-mou">Berkas Anda</h2>
+        <p class="draf-mou-bidang">Jenis berkas tercatat: <x-badge-berkas :kode="$jenisBerkas ?? null" /></p>
 
         @if (count($daftar) === 0)
             <div class="empty-state">
-                <p>Belum ada MoU yang dikirim. Gunakan formulir di bawah untuk mengirim dokumen MoU pertama Anda.</p>
+                <p>Belum ada berkas yang dikirim. Gunakan formulir di bawah untuk mengirim dokumen kerja sama pertama Anda.</p>
             </div>
         @else
             {{-- Desktop: tabel. --}}
             <div class="table-wrap">
                 <table class="mitra-table">
-                    <caption class="sr-only">Daftar MoU milik instansi Anda</caption>
+                    <caption class="sr-only">Daftar berkas kerja sama milik instansi Anda</caption>
                     <thead>
                         <tr>
                             <th scope="col">Judul / Nomor</th>
@@ -87,20 +88,20 @@
         @endif
 
         <p class="field-help">
-            Belum punya dokumen? <a href="{{ route('mitra.mou.buat') }}" class="mitra-btn mitra-btn-primary">Buat MoU</a>
+            Belum punya dokumen? <a href="{{ route('mitra.mou.buat') }}" class="mitra-btn mitra-btn-primary">Buat Berkas</a>
             sesuai bidang pengajuan Anda. Cara lama: <a href="{{ route('mitra.mou.draf') }}">draf teks bebas</a>.
         </p>
     </section>
 
     <section class="mitra-card" aria-labelledby="judul-kirim-mou" data-anim="naik" data-kelompok="form-mou">
-        <h2 class="mitra-card-title" id="judul-kirim-mou">Kirim MoU</h2>
+        <h2 class="mitra-card-title" id="judul-kirim-mou">Kirim Berkas</h2>
 
         <form method="POST" action="{{ route('mitra.mou.kirim') }}" enctype="multipart/form-data" data-form-mou>
             @csrf
 
             <div class="form-grid">
                 <div class="field field-full">
-                    <label for="judul">Judul / nomor MoU</label>
+                    <label for="judul">Judul / nomor berkas</label>
                     <input type="text" id="judul" name="judul" value="{{ old('judul') }}"
                            required maxlength="255" autocomplete="off"
                            aria-describedby="bantuan-judul"
@@ -123,7 +124,7 @@
                 </div>
 
                 <div class="field field-full">
-                    <label for="berkas">Berkas MoU</label>
+                    <label for="berkas">Berkas kerja sama</label>
                     <input type="file" id="berkas" name="berkas" accept=".pdf,.docx" required
                            aria-describedby="bantuan-berkas"
                            @error('berkas') aria-invalid="true" aria-describedby="galat-berkas" @enderror>
@@ -136,7 +137,7 @@
             </div>
 
             <div class="form-actions">
-                <button type="submit" class="mitra-btn mitra-btn-primary" data-submit>Kirim MoU</button>
+                <button type="submit" class="mitra-btn mitra-btn-primary" data-submit>Kirim Berkas</button>
             </div>
         </form>
     </section>

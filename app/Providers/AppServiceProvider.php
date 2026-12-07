@@ -60,6 +60,11 @@ class AppServiceProvider extends ServiceProvider
         // berkas template tidak dibanjiri.
         RateLimiter::for('admin-template-mou', fn (Request $request) => Limit::perMinute(20)
             ->by(Str::lower((string) data_get($request->session()->get(AdminAkses::KUNCI_SESI), 'name')).'|'.$request->ip()));
+
+        // Setujui/minta revisi draf proposal: cegah klik ganda dan kiriman
+        // berulang dari satu akun admin.
+        RateLimiter::for('draf-review', fn (Request $request) => Limit::perMinute(20)
+            ->by(Str::lower((string) data_get($request->session()->get(AdminAkses::KUNCI_SESI), 'name')).'|'.$request->ip()));
     }
 
     /**

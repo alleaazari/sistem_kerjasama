@@ -24,6 +24,7 @@ function payloadWilayah(string $provinsi, string $kota): array
         'email' => 'budi@gmail.com',
         'telp' => '0812000000',
         'bidang' => 'VSGA',
+        'jenis_berkas' => 'MoU',
         'metode_pelatihan' => 'hybrid',
         'pembiayaan' => 'apbn',
     ];

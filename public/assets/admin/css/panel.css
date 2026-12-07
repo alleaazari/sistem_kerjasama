@@ -155,6 +155,12 @@ table.data-table tbody tr:hover {
   color: var(--danger-700);
 }
 
+.badge-neutral {
+  background-color: var(--surface-strong);
+  border-color: var(--border);
+  color: var(--text);
+}
+
 /* ---- Kotak pesan -------------------------------------------------------- */
 .alert-box {
   display: flex;
@@ -445,6 +451,70 @@ table.data-table tbody tr:hover {
   margin: 0;
 }
 
+/* ---- Tab filter status (Inbox Pengajuan) -------------------------------- */
+.status-tabs-body {
+  padding-top: 0;
+}
+
+.status-tabs {
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-bottom: 1px solid var(--border);
+}
+
+.status-tab {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid transparent;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.status-tab:hover {
+  background-color: var(--brand-50);
+  color: var(--text);
+}
+
+.status-tab.on {
+  background-color: var(--brand-50);
+  border-bottom-color: var(--brand-700);
+  color: var(--brand-700);
+}
+
+.status-tab:focus-visible {
+  outline: 2px solid var(--brand-600);
+  outline-offset: -2px;
+}
+
+.status-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  min-height: 20px;
+  padding: 0 var(--space-1);
+  border-radius: 999px;
+  background-color: var(--surface-strong);
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+}
+
+.status-tab.on .status-tab-count {
+  background-color: var(--brand-100);
+  color: var(--brand-700);
+}
+
 /* ---- Tombol nonaktif (fitur menunggu backend) --------------------------- */
 .btn[disabled] {
   opacity: 0.55;
@@ -617,6 +687,88 @@ table.data-table tbody tr:hover {
   margin-top: var(--space-4);
   padding-top: var(--space-4);
   border-top: 1px solid var(--border);
+}
+
+/* ---- Input chip tag (artikel) ----------------------------------------- */
+.field-hint {
+  display: block;
+  margin-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.chip-input {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 8px;
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.chip-input:focus-within {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
+  border-color: var(--brand-600);
+}
+
+.chip-list {
+  display: contents;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 9px;
+  font-size: var(--text-sm);
+  color: var(--text);
+  background-color: var(--surface-strong);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.chip-hapus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--text-muted);
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.chip-hapus:hover {
+  color: var(--text);
+  background-color: var(--border);
+}
+
+.chip-hapus:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring-color);
+  outline-offset: 1px;
+}
+
+.chip-input .chip-field {
+  flex: 1 1 160px;
+  min-width: 160px;
+  min-height: 30px;
+  padding: 4px 6px;
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  color: var(--text);
+  background: none;
+  border: 0;
+  outline: none;
 }
 
 /* ---- Pratinjau surat ---------------------------------------------------- */

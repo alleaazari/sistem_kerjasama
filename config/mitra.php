@@ -3,16 +3,6 @@
 return [
     /*
     |----------------------------------------------------------------------
-    | Ambang "Segera Berakhir"
-    |----------------------------------------------------------------------
-    | Sisa hari 0 sampai nilai ini (inklusif) dianggap "Segera Berakhir".
-    | Lebih dari nilai ini = Aktif. Tanggal berakhir yang sudah lewat =
-    | Berakhir. Dipakai App\Support\StatusKerjasama.
-    */
-    'ambang_segera_berakhir_hari' => 90,
-
-    /*
-    |----------------------------------------------------------------------
     | Akun demo (DATA DUMMY)
     |----------------------------------------------------------------------
     | Hanya untuk peninjauan lokal. Ditampilkan di halaman login HANYA bila

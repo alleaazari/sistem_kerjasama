@@ -35,6 +35,7 @@ function payloadPic(): array
         'email' => 'budi@gmail.com',
         'telp' => '081234567890',
         'bidang' => 'VSGA',
+        'jenis_berkas' => 'MoU',
         'metode_pelatihan' => 'hybrid',
         'pembiayaan' => 'apbn',
     ];

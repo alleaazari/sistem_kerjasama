@@ -1,13 +1,13 @@
 @extends('layouts.admin')
-@section('title', 'Draf Proposal AI')
+@section('title', 'Draf Proposal')
 
 @section('content')
 <div class="panel">
     <div class="panel-head">
         <div class="panel-head-row">
             <div>
-                <h2 class="panel-title">Draf Proposal AI</h2>
-                <p class="panel-sub">Draf usulan kemitraan yang dibuat mitra, beserta berkasnya.</p>
+                <h2 class="panel-title">Draf Proposal</h2>
+                <p class="panel-sub">Draf usulan kemitraan yang sudah dikirim mitra dan siap ditinjau admin.</p>
             </div>
         </div>
     </div>
@@ -16,7 +16,7 @@
     <div class="panel-body">
         <form method="GET" action="{{ route(\App\Support\AdminAkses::awalanRouteSesi().'.draf_proposal') }}" class="panel-toolbar" role="search">
             <div class="row">
-                <label for="q">Cari instansi atau judul kemitraan</label>
+                <label for="q">Cari nama mitra atau judul</label>
                 <input type="text" id="q" name="q" value="{{ $kata }}" maxlength="100"
                        placeholder="Contoh: Universitas Indonesia" autocomplete="off">
             </div>
@@ -29,14 +29,25 @@
         </form>
     </div>
 
+@php
+    /** Kelas badge untuk status draf. */
+    $statusKelas = static fn (string $status): string => match ($status) {
+        'disetujui' => 'badge-success',
+        'perlu_revisi' => 'badge-danger',
+        default => 'badge-warning',
+    };
+@endphp
+
     <div class="table-scroll">
         <table class="data-table" id="table-draf">
-            <caption class="sr-only">Daftar draf proposal kemitraan dari mitra</caption>
+            <caption class="sr-only">Daftar draf proposal kemitraan dari mitra yang siap ditinjau</caption>
             <thead>
                 <tr>
-                    <th scope="col">Instansi Mitra</th>
-                    <th scope="col">Judul Kemitraan</th>
-                    <th scope="col">Tanggal Pembuatan</th>
+                    <th scope="col">Nama Mitra</th>
+                    <th scope="col">Jenis Berkas</th>
+                    <th scope="col">Judul</th>
+                    <th scope="col">Tanggal Dibuat/Dikirim</th>
+                    <th scope="col">Status</th>
                     <th scope="col" class="col-aksi">Aksi</th>
                 </tr>
             </thead>
@@ -45,41 +56,47 @@
                 <tr class="baris-skeleton" hidden aria-hidden="true">
                     <td><span class="skeleton skeleton-wide"></span></td>
                     <td><span class="skeleton skeleton-wide"></span></td>
+                    <td><span class="skeleton skeleton-wide"></span></td>
+                    <td><span class="skeleton"></span></td>
                     <td><span class="skeleton"></span></td>
                     <td><span class="skeleton"></span></td>
                 </tr>
                 <tr class="baris-error" hidden>
-                    <td colspan="4" class="cell-empty" role="alert">
+                    <td colspan="6" class="cell-empty" role="alert">
                         <span class="teks-error">Daftar draf proposal gagal dimuat.</span>
                         <br><button type="button" class="btn btn2 btn-s" data-ulang>Muat ulang</button>
                     </td>
                 </tr>
                 @forelse ($rows as $r)
                 <tr>
-                    <td><b class="cell-strong">{{ $r['instansi'] }}</b></td>
-                    <td class="cell-muted">{{ $r['judul_ks'] }}</td>
-                    <td class="cell-muted">{{ \Illuminate\Support\Carbon::parse($r['buatan_pada'])->translatedFormat('d M Y') }}</td>
+                    <td>
+                        <b class="cell-strong">{{ $r['instansi'] ?? ($r['pemilik'] ?? '-') }}</b>
+                    </td>
+                    <td><x-badge-berkas :kode="$r['jenis_berkas'] ?? null" /></td>
+                    <td class="cell-muted">{{ $r['judul'] ?: '-' }}</td>
+                    <td class="cell-muted">
+                        {{ \Illuminate\Support\Carbon::parse($r['tanggal_dikirim'] ?? $r['dibuat_pada'])->translatedFormat('d M Y') }}
+                    </td>
+                    <td>
+                        <span class="badge {{ $statusKelas($r['status'] ?? '') }}">
+                            {{ \App\Support\Mou\DrafMouMitra::labelStatus($r['status'] ?? '') }}
+                        </span>
+                    </td>
                     <td>
                         <div class="table-actions">
-                            @if ($berkasSiap)
-                                <a href="{{ route(\App\Support\AdminAkses::awalanRouteSesi().'.draf_proposal.unduh', $r['uuid']) }}"
-                                   class="btn btn2 btn-s" data-unduh="{{ $r['uuid'] }}">Unduh Draf</a>
-                            @else
-                                {{-- Berkas draf belum disimpan backend: tombol sengaja dimatikan. --}}
-                                <button type="button" class="btn btn2 btn-s" disabled
-                                        title="Menunggu backend: berkas draf belum tersedia">Unduh Draf</button>
-                            @endif
+                            <a href="{{ route(\App\Support\AdminAkses::awalanRouteSesi().'.draf_proposal.tinjau', $r['id']) }}"
+                               class="btn btn2 btn-s">Tinjau</a>
                         </div>
                     </td>
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="4" class="cell-empty">
+                    <td colspan="6" class="cell-empty">
                         @if ($kata !== '')
                             Tidak ada draf proposal yang cocok dengan pencarian &ldquo;{{ $kata }}&rdquo;.
                             <br><a href="{{ route(\App\Support\AdminAkses::awalanRouteSesi().'.draf_proposal') }}">Tampilkan semua draf</a>
                         @else
-                            Belum ada draf proposal dari mitra. Draf akan muncul di sini setelah mitra membuatnya.
+                            Belum ada draf proposal yang dikirim mitra. Draf akan muncul di sini setelah mitra mengirimkannya.
                         @endif
                     </td>
                 </tr>
@@ -110,71 +127,6 @@
 </div>
 
 <script>
-// Unduhan draf lewat fetch agar kegagalan (403/404) tampil jelas, bukan
-// halaman error mentah. Nama berkas diambil dari header Content-Disposition.
-document.querySelectorAll('[data-unduh]').forEach(function (tautan) {
-    tautan.addEventListener('click', async function (e) {
-        e.preventDefault();
-
-        var teksAsli = tautan.textContent;
-        tautan.textContent = 'Mengunduh...';
-        tautan.setAttribute('aria-busy', 'true');
-
-        try {
-            var res = await fetch(tautan.href, {
-                headers: { 'Accept': 'application/octet-stream' },
-                credentials: 'same-origin',
-            });
-
-            if (!res.ok) {
-                throw new Error(res.status === 403
-                    ? 'Anda tidak berhak mengunduh draf ini.'
-                    : (res.status === 404
-                        ? 'Berkas draf tidak ditemukan.'
-                        : 'Server gagal menyiapkan berkas. Coba lagi beberapa saat.'));
-            }
-
-            var blob = await res.blob();
-            var nama = namaBerkas(res.headers.get('Content-Disposition')) || 'draf-proposal';
-
-            var url = URL.createObjectURL(blob);
-            var a = document.createElement('a');
-            a.href = url;
-            a.download = nama;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            URL.revokeObjectURL(url);
-        } catch (err) {
-            showToast(err.message || 'Unduhan gagal. Coba lagi.');
-        } finally {
-            tautan.textContent = teksAsli;
-            tautan.removeAttribute('aria-busy');
-        }
-    });
-});
-
-function namaBerkas(disposisi) {
-    if (!disposisi) return '';
-    var cocok = /filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i.exec(disposisi);
-    if (!cocok) return '';
-    return decodeURIComponent(cocok[1] || cocok[2] || '');
-}
-
-function showToast(msg) {
-    var toast = document.createElement('div');
-    toast.className = 'toast-notification';
-    var span = document.createElement('span');
-    span.textContent = msg; // textContent: tidak ada HTML dari server
-    toast.appendChild(span);
-    document.body.appendChild(toast);
-    setTimeout(function () {
-        toast.style.transition = 'opacity 0.4s ease';
-        toast.style.opacity = '0';
-        setTimeout(function () { toast.remove(); }, 400);
-    }, 3000);
-}
-
 // Keadaan muat: kerangka saat halaman ditinggal lewat pencarian/paginasi,
 // dipulihkan bila halaman kembali dari cache peramban.
 (function () {

@@ -135,7 +135,7 @@ test('R3 area mitra menampilkan tepat tiga item sidebar', function () {
     expect(substr_count($html, 'class="mitra-nav-item"'))->toBe(3);
     expect($html)->toContain('Status dan Masa Aktif');
     expect($html)->toContain('Profil Instansi');
-    expect($html)->toContain('MoU');
+    expect($html)->toContain('Berkas');
     expect($html)->toContain('aria-current="page"');
 
     // Tautan fitur lama tidak lagi muncul di menu.
@@ -203,11 +203,11 @@ test('D unggah foto menolak berkas non-gambar', function () {
 });
 
 // ---------------------------------------------------------------- E --------
-test('E detail MoU menampilkan bagian Isi MoU', function () {
+test('E detail berkas menampilkan bagian Isi Dokumen', function () {
     $response = $this->withSession(['mitra_data' => ['username' => 'user1']])->get(route('mitra.mou'));
     $response->assertOk();
 
-    // Ambil MoU pertama milik mitra ini dari session demo.
+    // Ambil berkas pertama milik mitra ini dari session demo.
     $daftar = session('mitra_mou');
     expect($daftar)->toBeArray()->not->toBeEmpty();
 
@@ -215,9 +215,9 @@ test('E detail MoU menampilkan bagian Isi MoU', function () {
         ->get(route('mitra.mou.detail', $daftar[0]['id']));
 
     $detail->assertOk();
-    $detail->assertSee('Isi MoU');
+    $detail->assertSee('Isi Dokumen');
     $detail->assertSee('Pasal 1');
-    $detail->assertSee('Daftar MoU');
+    $detail->assertSee('Daftar Berkas');
 });
 
 test('E MoU milik mitra lain tidak dapat dilihat maupun diunduh', function () {
@@ -283,40 +283,42 @@ test('MoU menolak berkas lebih dari 5 MB', function () {
 });
 
 // ------------------------------------------------- Status & Masa Aktif -----
-test('status: tepat 90 hari lagi = Segera Berakhir', function () {
-    $hariIni = now()->startOfDay();
+test('status: tepat 20 hari lagi = Akan Berakhir (20 Hari Lagi)', function () {
+    $hariIni = StatusKerjasama::hariIni();
+    $akhir = $hariIni->addDays(20);
     $hasil = StatusKerjasama::hitung(
-        $hariIni->copy()->subYear()->toDateString(),
-        $hariIni->copy()->addDays(90)->toDateString(),
+        $hariIni->subYear()->toDateString(),
+        $akhir->toDateString(),
     );
 
     expect($hasil['kondisi'])->toBe(StatusKerjasama::SEGERA);
-    expect($hasil['label'])->toBe('Segera Berakhir');
-    expect($hasil['keterangan'])->toBe('Berakhir dalam 90 hari');
+    expect($hasil['label'])->toBe('Akan Berakhir (20 Hari Lagi)');
+    expect($hasil['keterangan'])->toBe('Berakhir pada '.$akhir->translatedFormat('d M Y'));
 });
 
-test('status: 91 hari lagi = Aktif', function () {
-    $hariIni = now()->startOfDay();
+test('status: 21 hari lagi = Aktif', function () {
+    $hariIni = StatusKerjasama::hariIni();
     $hasil = StatusKerjasama::hitung(
-        $hariIni->copy()->subYear()->toDateString(),
-        $hariIni->copy()->addDays(91)->toDateString(),
+        $hariIni->subYear()->toDateString(),
+        $hariIni->addDays(21)->toDateString(),
     );
 
     expect($hasil['kondisi'])->toBe(StatusKerjasama::AKTIF);
     expect($hasil['label'])->toBe('Aktif');
-    expect($hasil['keterangan'])->toBe('91 hari tersisa');
+    expect($hasil['keterangan'])->toBe('21 hari tersisa');
 });
 
-test('status: kemarin = Berakhir', function () {
-    $hariIni = now()->startOfDay();
+test('status: kemarin = Masa Aktif Berakhir', function () {
+    $hariIni = StatusKerjasama::hariIni();
+    $akhir = $hariIni->subDay();
     $hasil = StatusKerjasama::hitung(
-        $hariIni->copy()->subYear()->toDateString(),
-        $hariIni->copy()->subDay()->toDateString(),
+        $hariIni->subYear()->toDateString(),
+        $akhir->toDateString(),
     );
 
     expect($hasil['kondisi'])->toBe(StatusKerjasama::BERAKHIR);
-    expect($hasil['label'])->toBe('Berakhir');
-    expect($hasil['keterangan'])->toBe('Berakhir 1 hari yang lalu');
+    expect($hasil['label'])->toBe('Masa Aktif Berakhir');
+    expect($hasil['keterangan'])->toBe('Berakhir pada '.$akhir->translatedFormat('d M Y'));
 });
 
 test('status: halaman menulis label, sisa hari, dan tidak memakai bar progres', function () {
@@ -326,7 +328,7 @@ test('status: halaman menulis label, sisa hari, dan tidak memakai bar progres', 
         ->get(route('mitra.status', ['pratinjau' => 'segera']));
 
     $response->assertOk();
-    $response->assertSee('Segera Berakhir');
+    $response->assertSee('Akan Berakhir');
     $response->assertSee('role="status"', false);
     $response->assertSee('Perpanjang Masa Aktif');
 
@@ -336,14 +338,17 @@ test('status: halaman menulis label, sisa hari, dan tidak memakai bar progres', 
     expect($html)->not->toContain('status-bar');
 });
 
-test('status: berakhir memakai role alert, bukan status', function () {
+test('status: masa aktif berakhir menampilkan banner bantuan, bukan alert merah', function () {
     config(['app.debug' => true]);
 
     $html = $this->withSession(['mitra_data' => ['username' => 'user1']])
         ->get(route('mitra.status', ['pratinjau' => 'berakhir']))->getContent();
 
-    expect($html)->toContain('role="alert"');
-    expect($html)->toContain('Berakhir');
+    expect($html)->toContain('role="status"')
+        ->toContain('Masa aktif kemitraan Anda telah berakhir.')
+        ->toContain('Anda tetap dapat mengakses seluruh fitur')
+        ->toContain('Ajukan Draf Proposal')
+        ->not->toContain('Ajukan perpanjangan untuk mengaktifkan kembali kemitraan');
 });
 
 test('JS statis tidak memuat sintaks Blade', function () {

@@ -46,6 +46,12 @@
                 <ul>
                     <li><a href="https://komdigi.go.id" target="_blank" rel="noopener noreferrer">FAQ</a></li>
                     <li><a href="https://komdigi.go.id" target="_blank" rel="noopener noreferrer">Tautan</a></li>
+                    <li>
+                        <a href="{{ route('artikel.feed') }}" class="artikel-feed-link">
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.18 17.82a2.18 2.18 0 1 1-4.36 0 2.18 2.18 0 0 1 4.36 0zM1.82 8.36V12a10 10 0 0 1 10 10h3.64c0-7.54-6.1-13.64-13.64-13.64zM1.82 1.82V5.5c9.14 0 16.55 7.41 16.55 16.55h3.68C22.05 10.86 13.11 1.82 1.82 1.82z"/></svg>
+                            <span>RSS Artikel</span>
+                        </a>
+                    </li>
                     <li><a href="mailto:pelayanan@mail.komdigi.go.id">Hubungi Kami</a></li>
                 </ul>
             </nav>
