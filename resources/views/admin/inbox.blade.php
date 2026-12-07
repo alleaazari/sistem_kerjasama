@@ -142,7 +142,24 @@
                         <span class="{{ \App\Support\StatusPengajuan::kelas($row['status'] ?? null) }}">{{ \App\Support\StatusPengajuan::label($row['status'] ?? null) }}</span>
                     </td>
                     <td>
-                        <button type="button" class="btn btn-s" onclick="bukaModal({{ json_encode($row) }})">Review</button>
+                        <button type="button" class="btn btn-s"
+                                data-row-id="{{ $row['id'] ?? '' }}"
+                                data-row-instansi="{{ $row['instansi'] ?? '' }}"
+                                data-row-organisasi="{{ $row['organisasi'] ?? '' }}"
+                                data-row-pic="{{ $row['pic'] ?? '' }}"
+                                data-row-email="{{ $row['email'] ?? '' }}"
+                                data-row-telp="{{ $row['telp'] ?? '' }}"
+                                data-row-metode-pelatihan="{{ $row['metode_pelatihan'] ?? '-' }}"
+                                data-row-pembiayaan="{{ $row['pembiayaan'] ?? '' }}"
+                                data-row-bidang="{{ $row['bidang'] ?? '' }}"
+                                data-row-jenis-instansi="{{ $row['jenis_instansi'] ?? '' }}"
+                                data-row-kota="{{ $row['kota'] ?? '' }}"
+                                data-row-provinsi="{{ $row['provinsi'] ?? '' }}"
+                                data-row-alamat="{{ $row['alamat'] ?? '' }}"
+                                data-row-status="{{ $row['status'] ?? '' }}"
+                                data-row-tanggal="{{ $row['tanggal'] ?? '' }}"
+                                data-row-feedback="{{ $row['feedback'] ?? '' }}"
+                                onclick="bukaModalFromData(this)">Review</button>
                     </td>
                 </tr>
                 @endforeach
@@ -308,11 +325,29 @@ function tutupModalSurat() {
     if (el) el.classList.remove('active');
 }
 
-function bukaModal(item) {
-    currentItem = item;
+function bukaModalFromData(btn) {
+    currentItem = {
+        id: btn.dataset.rowId,
+        instansi: btn.dataset.rowInstansi,
+        organisasi: btn.dataset.rowOrganisasi,
+        pic: btn.dataset.rowPic,
+        email: btn.dataset.rowEmail,
+        telp: btn.dataset.rowTelp,
+        metode_pelatihan: btn.dataset.rowMetodePelatihan,
+        pembiayaan: btn.dataset.rowPembiayaan,
+        bidang: btn.dataset.rowBidang,
+        jenis_instansi: btn.dataset.rowJenisInstansi,
+        kota: btn.dataset.rowKota,
+        provinsi: btn.dataset.rowProvinsi,
+        alamat: btn.dataset.rowAlamat,
+        status: btn.dataset.rowStatus,
+        tanggal: btn.dataset.rowTanggal,
+        feedback: btn.dataset.rowFeedback,
+    };
+
     ['instansi','organisasi','pic','email','telp'].forEach(function(k) {
         var el = document.getElementById('d-' + k);
-        if (el) el.textContent = item[k] || '-';
+        if (el) el.textContent = currentItem[k] || '-';
     });
 
     // Elemen di bawah hanya ada bila peran berhak; guard agar peran lain aman.
@@ -320,23 +355,23 @@ function bukaModal(item) {
         var el = document.getElementById(id);
         if (el) el.textContent = teks;
     };
-    isi('confirm-instansi', item.instansi || '-');
-    isi('confirm-email', item.email || '-');
-    isi('r-email', item.email || '-');
-    isi('r-telp', item.telp || '-');
+    isi('confirm-instansi', currentItem.instansi || '-');
+    isi('confirm-email', currentItem.email || '-');
+    isi('r-email', currentItem.email || '-');
+    isi('r-telp', currentItem.telp || '-');
 
     var approveForm = document.getElementById('f-approve');
     var rejectForm = document.getElementById('f-reject');
 
     @if ($bolehSetujui)
     if (approveForm) {
-        approveForm.action = "{{ route(\App\Support\AdminAkses::awalanRouteSesi().'.inbox.approve', ['id' => '__ID__']) }}".replace('__ID__', item.id);
+        approveForm.action = "{{ route(\App\Support\AdminAkses::awalanRouteSesi().'.inbox.approve', ['id' => '__ID__']) }}".replace('__ID__', currentItem.id);
     }
     @endif
 
     @if ($bolehTolak)
     if (rejectForm) {
-        rejectForm.action = "{{ route(\App\Support\AdminAkses::awalanRouteSesi().'.inbox.reject', ['id' => '__ID__']) }}".replace('__ID__', item.id);
+        rejectForm.action = "{{ route(\App\Support\AdminAkses::awalanRouteSesi().'.inbox.reject', ['id' => '__ID__']) }}".replace('__ID__', currentItem.id);
     }
     @endif
 
