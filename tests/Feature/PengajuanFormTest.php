@@ -99,6 +99,27 @@ test('pengajuan menyimpan field baru beserta bidang dan pembiayaan', function ()
     File::deleteDirectory($temp);
 });
 
+test('setelah pengajuan terkirim penanda langkah jadi centang, bukan nomor', function () {
+    $temp = sys_get_temp_dir().'/kerjasama-pjn-'.uniqid();
+    File::makeDirectory($temp.'/app', 0755, true);
+    $this->app->useStoragePath($temp);
+
+    $this->post(route('pengajuan.store'), payloadPengajuan())
+        ->assertRedirect(route('pengajuan.create'));
+
+    // Halaman hasil: seluruh langkah lengkap, jadi server merender .done
+    // (CSS menggambar centang) dan skrip tidak mengembalikannya ke nomor.
+    $this->get(route('pengajuan.create'))
+        ->assertOk()
+        ->assertSee('class="pjn-step active done"', false)
+        ->assertSee('class="pjn-step done"', false)
+        ->assertSee('class="pjn-step-line done"', false)
+        ->assertSee('aria-label="Langkah 3: Tujuan dan Pembiayaan (lengkap)"', false)
+        ->assertSee('var PJN_SELESAI = true;', false);
+
+    File::deleteDirectory($temp);
+});
+
 test('field tujuan yang sudah dihapus tidak lagi disimpan', function () {
     $temp = sys_get_temp_dir().'/kerjasama-pjn-'.uniqid();
     File::makeDirectory($temp.'/app', 0755, true);

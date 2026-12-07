@@ -2,22 +2,29 @@
 @section('title', 'Pengajuan Kerja Sama')
 
 @section('content')
+@php
+    // Setelah pengajuan terkirim, seluruh langkah dianggap lengkap: penanda
+    // langkah dirender sebagai centang (class .done) sejak server, bukan nomor.
+    $pengajuanSelesai = session('ok') !== null;
+    $kelasSelesai = $pengajuanSelesai ? ' done' : '';
+    $labelSelesai = $pengajuanSelesai ? ' (lengkap)' : '';
+@endphp
 <div class="pjn-hero reveal">
     <div class="pjn-hero-badge">Portal Resmi Komdigi</div>
     <h2 class="pjn-hero-title">Formulir Pengajuan Kerja Sama</h2>
     <p class="pjn-hero-sub">Isi data instansi Anda dengan lengkap. Jika disetujui, username dan password login akan dikirimkan ke email PIC yang terdaftar.</p>
     <div class="pjn-steps" id="pjn-steps">
-        <button type="button" class="pjn-step active" id="step-ind-1" data-target="pjn-step-1" aria-label="Langkah 1: Data Instansi" aria-current="step">
+        <button type="button" class="pjn-step active{{ $kelasSelesai }}" id="step-ind-1" data-target="pjn-step-1" aria-label="Langkah 1: Data Instansi{{ $labelSelesai }}" aria-current="step">
             <span class="pjn-step-num">1</span>
             <span class="pjn-step-label">Data Instansi</span>
         </button>
-        <div class="pjn-step-line" id="step-line-1"></div>
-        <button type="button" class="pjn-step" id="step-ind-2" data-target="pjn-step-2" aria-label="Langkah 2: Kontak PIC">
+        <div class="pjn-step-line{{ $kelasSelesai }}" id="step-line-1"></div>
+        <button type="button" class="pjn-step{{ $kelasSelesai }}" id="step-ind-2" data-target="pjn-step-2" aria-label="Langkah 2: Kontak PIC{{ $labelSelesai }}">
             <span class="pjn-step-num">2</span>
             <span class="pjn-step-label">Kontak PIC</span>
         </button>
-        <div class="pjn-step-line" id="step-line-2"></div>
-        <button type="button" class="pjn-step" id="step-ind-3" data-target="pjn-step-3" aria-label="Langkah 3: Tujuan dan Pembiayaan">
+        <div class="pjn-step-line{{ $kelasSelesai }}" id="step-line-2"></div>
+        <button type="button" class="pjn-step{{ $kelasSelesai }}" id="step-ind-3" data-target="pjn-step-3" aria-label="Langkah 3: Tujuan dan Pembiayaan{{ $labelSelesai }}">
             <span class="pjn-step-num">3</span>
             <span class="pjn-step-label">Tujuan &amp; Pembiayaan</span>
         </button>
@@ -1819,7 +1826,13 @@ var PJN_STEP_RULES = [
     { card: 'pjn-step-3', fields: ['metode_pelatihan'], groups: ['.pjn-bidang-group', '.pjn-jenisberkas-group', '.pjn-pembiayaan-group'] }
 ];
 
+// True bila halaman ini dirender setelah pengajuan berhasil dikirim.
+var PJN_SELESAI = @json($pengajuanSelesai);
+
 function pjnStepFilled(idx) {
+    // Pengajuan sudah terkirim: semua langkah lengkap, penanda tetap centang.
+    if (PJN_SELESAI) return true;
+
     var rule = PJN_STEP_RULES[idx];
     if (!rule) return false;
 
