@@ -13,6 +13,7 @@
     <meta name="keywords" content="@yield('keywords')">
     @endif
     <link rel="alternate" type="application/rss+xml" title="Kabar Kerja Sama Komdigi" href="{{ route('artikel.feed') }}">
+    @yield('meta')
     @stack('meta')
     {{-- Font dimuat SEKALI di sini: Plus Jakarta Sans (heading) + Inter (body). --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">

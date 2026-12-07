@@ -172,7 +172,7 @@
                 @if ($bawaanTersedia)
                     <form method="POST" action="{{ route('superadmin.template_mou.reset', $dipilih) }}"
                           class="template-reset"
-                          onsubmit="return confirm('Kembalikan template {{ $dipilih }} ke isi bawaan? Perubahan saat ini akan diganti dan tetap tercatat di riwayat.')">
+                          data-template="{{ $dipilih }}">
                         @csrf
                         <button type="submit" class="btn btn2 btn-hapus">Kembalikan ke bawaan</button>
                         <span class="field-help">Isi saat ini diganti dengan bawaan sistem; versi baru tetap dicatat.</span>
@@ -591,6 +591,16 @@
         }
 
         render();
+
+        // Konfirmasi reset template tanpa onsubmit inline (data di atribut data-template).
+        document.querySelectorAll('form.template-reset').forEach(function (form) {
+            form.addEventListener('submit', function (e) {
+                var tpl = form.getAttribute('data-template') || 'template ini';
+                if (!confirm('Kembalikan template ' + tpl + ' ke isi bawaan? Perubahan saat ini akan diganti dan tetap tercatat di riwayat.')) {
+                    e.preventDefault();
+                }
+            });
+        });
     })();
     </script>
     @endverbatim

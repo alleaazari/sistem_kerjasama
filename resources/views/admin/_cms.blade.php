@@ -81,7 +81,12 @@
                         <td>
                             <div class="table-actions">
                                 <button type="button" class="btn btn-s"
-                                        onclick="bukaEdit('{{ $r['id'] }}','{{ addslashes($r['judul']) }}','{{ addslashes($r['konten'] ?? '') }}','{{ addslashes(implode(', ', \App\Support\ArtikelTaxonomy::keywordTersimpan($r['keyword'] ?? []))) }}','{{ addslashes(implode(',', \App\Support\ArtikelTaxonomy::tagTersimpan($r['tags'] ?? []))) }}')">Edit</button>
+                                        data-cms-id="{{ $r['id'] }}"
+                                        data-cms-judul="{{ $r['judul'] ?? '' }}"
+                                        data-cms-konten="{{ $r['konten'] ?? '' }}"
+                                        data-cms-keyword="{{ implode(', ', \App\Support\ArtikelTaxonomy::keywordTersimpan($r['keyword'] ?? [])) }}"
+                                        data-cms-tag="{{ implode(',', \App\Support\ArtikelTaxonomy::tagTersimpan($r['tags'] ?? [])) }}"
+                                        onclick="bukaEditFromData(this)">Edit</button>
                                 <form method="POST" action="{{ route(\App\Support\AdminAkses::awalanRouteSesi().'.'.$jenis.'.delete', $r['id']) }}"
                                       onsubmit="return confirm('Hapus item ini?')">
                                     @csrf
@@ -172,24 +177,26 @@ function previewFile(input, nmId, prevId) {
     }
 }
 
-function bukaEdit(id, judul, konten, keyword, tag) {
-    document.getElementById('edit-judul').value = judul;
-    document.getElementById('edit-konten').value = konten;
-    document.getElementById('edit-keyword').value = keyword;
+function bukaEditFromData(btn) {
+    var wadah = btn.closest('[data-chip-input]') || document.getElementById('form-edit');
+    if (!wadah) wadah = document.getElementById('form-edit');
+    document.getElementById('edit-judul').value = btn.dataset.cmsJudul || '';
+    document.getElementById('edit-konten').value = btn.dataset.cmsKonten || '';
+    document.getElementById('edit-keyword').value = btn.dataset.cmsKeyword || '';
     document.getElementById('nm-edit').textContent = '';
     document.getElementById('prev-edit').hidden = true;
     document.getElementById('fi-edit').value = '';
 
     // Isi chip dari tag tersimpan (string dipisah koma dari server).
-    var wadah = document.getElementById('form-edit').querySelector('[data-chip-input]');
-    if (wadah) {
-        var sesudah = tag ? tag.split(',') : [];
-        setChips(wadah, sesudah, 'edit');
+    var inputWadah = wadah.querySelector('[data-chip-input]');
+    if (inputWadah) {
+        var sesudah = (btn.dataset.cmsTag || '').split(',');
+        setChips(inputWadah, sesudah, 'edit');
     }
 
     // Prefix panel diambil dari peran yang login, bukan ditulis di klien.
     var adminBase = "{{ url(\App\Support\AdminAkses::path(\App\Support\AdminAkses::peranSesi() ?? 'superadmin')) }}";
-    document.getElementById('form-edit').action = adminBase + '/' + jenis + '/' + id + '/edit';
+    document.getElementById('form-edit').action = adminBase + '/' + jenis + '/' + btn.dataset.cmsId + '/edit';
 
     document.getElementById('modal-edit').classList.add('active');
 }
