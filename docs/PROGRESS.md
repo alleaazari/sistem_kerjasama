@@ -1738,3 +1738,49 @@ DIUBAH
 - Menunggu perintah "Lanjut" untuk fase berikutnya.
 
 
+
+---
+
+## Audit akhir sebelum push (7 Desember 2026)
+
+### Masalah yang ditemukan dan diperbaiki
+- `resources/views/admin/inbox.blade.php` - atribut `data-row-*` membaca kunci
+  yang bisa tidak ada pada data lama (mis. `pembiayaan`, `jenis_instansi`),
+  menyebabkan 500 pada halaman Inbox untuk pengajuan lama. Semua atribut diberi
+  cadangan `?? ''` (27 test yang gagal jadi lolos).
+- `resources/views/admin/dashboard.blade.php` - templat URL di JS masih memakai
+  `['id' => '__ID__']` padahal parameter route sudah `{uuid}`; diganti ke
+  `['uuid' => '__ID__']` (6 test yang gagal jadi lolos).
+- `routes/web.php`, `routes/superadmin.php` - `->whereUuid('uuid')` dihapus dari
+  route draf MoU mitra dan keputusan perpanjangan. Data lama di `storage/app/*.json`
+  masih ber-id non-UUID sehingga `whereUuid` menghasilkan 404. Otorisasi tetap
+  dijaga oleh `DrafMouMitra::milik()` / `cariMilikSendiri()` dan status permohonan.
+- `.gitignore` - menambahkan `/hasil-test.txt` (keluaran uji lokal, bukan sumber).
+
+### File
+DIUBAH:
+- `resources/views/admin/inbox.blade.php` - cadangan nilai `data-row-*`.
+- `resources/views/admin/dashboard.blade.php` - kunci parameter `uuid` pada templat URL.
+- `resources/views/admin/_cms.blade.php` - data-attribute pengganti `onclick` JSON.
+- `resources/views/admin/template_mou.blade.php` - konfirmasi reset tanpa `onsubmit` inline.
+- `resources/views/layouts/user-public.blade.php` - `@yield('meta')` untuk halaman anak.
+- `app/Http/Controllers/MitraController.php` - parameter route diganti nama `$uuid`.
+- `routes/web.php`, `routes/superadmin.php`, `routes/admin_kerja.php` - penamaan parameter + catatan.
+- `.gitignore`, `docs/PROGRESS.md`.
+
+### Pengecekan (AGENTS.md bagian 7)
+- `./vendor/bin/pint --test` - passed.
+- `./vendor/bin/phpstan analyse` (level 7) - 0 error.
+- `php artisan test` - 512 test, 512 lolos, 3269 assertion.
+- `php artisan route:list` - 116 route; `php artisan view:cache` - semua Blade terkompilasi.
+- `npm run build` - berhasil.
+- `npx tsc --noEmit` - GAGAL, sisa pra-ada (bukan dari perubahan ini): `resources/js/components/app-header.tsx`, `resources/js/layouts/auth/auth-card-layout.tsx`, `resources/js/layouts/auth/auth-split-layout.tsx` (impor `@/routes` yang tidak ada) serta berkas generated wayfinder `resources/js/actions/**` dan `resources/js/routes/**` (tipe `query` pada `Method`). Build aplikasi tidak terpengaruh.
+
+### Catatan untuk backend
+- `PengajuanMasuk` masih memakai id berurutan (1,2,3,4) di berkas JSON, jadi route
+  `inbox/{id}` belum UUID. Ganti ke UUID saat pindah ke tabel DB (lihat TODO-BACKEND
+  di `routes/admin_kerja.php`).
+- Draf MoU lama di `storage/app/draf_mou_mitra.json` masih ber-id non-UUID; draf baru
+  sudah UUID. Migrasi data diperlukan sebelum `whereUuid` boleh dipasang kembali.
+- `npm run types:check` perlu dibereskan terpisah: hapus sisa komponen starter kit
+  yang tidak dipakai atau perbarui tipe wayfinder.

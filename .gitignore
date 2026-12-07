@@ -47,4 +47,7 @@ yarn-error.log
 # Kredensial demo (jangan pernah di-commit)
 /KREDENSIAL_DEMO.md
 
+# Keluaran uji lokal (besar, bukan sumber)
+/hasil-test.txt
+
 MOU/
