@@ -1791,3 +1791,14 @@ DIUBAH:
   dengan tautan "draf teks bebas" di sebelahnya (warna tautan, garis bawah saat
   hover, target klik dan tujuan route tetap `mitra.mou.buat`).
 - Pengecekan: `php artisan test` 512 test lolos.
+
+### Penanda langkah formulir pengajuan jadi centang setelah terkirim
+- `resources/views/pengajuan.blade.php` - saat `session('ok')` ada, penanda
+  Langkah 1-3 dan garis penghubungnya dirender dengan class `done` (CSS yang
+  sudah ada menggambar centang) dan `aria-label` ditambah "(lengkap)". Skrip
+  memakai `PJN_SELESAI` supaya `pjnUpdateSteps()` tidak mengembalikan penanda
+  ke nomor walau form sudah kosong.
+- `tests/Feature/PengajuanFormTest.php` - test baru: setelah pengajuan terkirim,
+  halaman memuat `class="pjn-step active done"`, `class="pjn-step-line done"`,
+  label "(lengkap)", dan `PJN_SELESAI = true`.
+- Pengecekan: `php artisan test` 513 test lolos, pint passed, phpstan 0 error.
